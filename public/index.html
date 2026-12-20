@@ -1,0 +1,1723 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CasaLuxe - Furniture &amp; Home Decor</title>
+  <style>
+    :root {
+      --brand: #8a6a3a;
+      --brand-dark: #4a2d17;
+      --gold: #e8c98c;
+      --bg: #f7f1e6;
+      --card: #ffffff;
+      --text: #2f2118;
+      --muted: #7a6a58;
+      --line: #e8dfd0;
+      --green: #2e7d4f;
+      --red: #b3261e;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      line-height: 1.45;
+    }
+    a { color: inherit; text-decoration: none; }
+    img { display: block; max-width: 100%; }
+    button { font: inherit; cursor: pointer; }
+    input, select { font: inherit; }
+
+    /* ---------- Header ---------- */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: #f9eedc;
+      border-bottom: 1px solid var(--line);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, .02);
+    }
+    .header-top {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 14px 20px 10px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      white-space: nowrap;
+    }
+    .logo img { height: 58px; width: auto; }
+    .search {
+      position: relative;
+      flex: 1;
+      display: flex;
+      max-width: 560px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+    }
+    .search input {
+      flex: 1;
+      border: 0;
+      background: transparent;
+      padding: 10px 18px;
+      outline: none;
+      min-width: 0;
+      border-radius: 999px 0 0 999px;
+    }
+    .search button {
+      border: 0;
+      background: var(--brand);
+      color: #fff;
+      padding: 0 20px;
+      font-weight: 600;
+      border-radius: 0 999px 999px 0;
+    }
+    .search button:hover { background: var(--brand-dark); }
+    .suggestions {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: 0 12px 30px rgba(74, 45, 23, .14);
+      padding: 6px;
+      z-index: 30;
+      max-height: 380px;
+      overflow-y: auto;
+    }
+    .suggestions[hidden] { display: none; }
+    .sugg-group { padding: 6px 10px 4px; font-size: 11px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: var(--muted); }
+    .sugg-item { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 10px; font-size: 14px; }
+    .sugg-item:hover { background: var(--bg); }
+    .sugg-item img { width: 32px; height: 32px; object-fit: cover; border-radius: 8px; flex: none; }
+    .sugg-item .sugg-meta { margin-left: auto; font-size: 12px; color: var(--muted); white-space: nowrap; }
+    .sugg-all { display: block; padding: 9px 10px; border-top: 1px solid var(--line); margin-top: 4px; font-size: 13px; font-weight: 700; color: var(--brand-dark); }
+    .sugg-all:hover { color: var(--brand); }
+    .header-actions {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .account-btn {
+      display: inline-flex;
+      align-items: center;
+      padding: 9px 14px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--brand-dark);
+      white-space: nowrap;
+      max-width: 190px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .account-btn:hover { background: var(--bg); color: var(--brand); }
+    .cart-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--gold);
+      color: var(--text);
+      font-weight: 700;
+      padding: 10px 16px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .cart-btn .count {
+      background: var(--brand-dark);
+      color: #fff;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 6px;
+      border-radius: 999px;
+      display: inline-grid;
+      place-items: center;
+      font-size: 12px;
+    }
+    .cat-nav {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 20px 10px;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .cat-nav::-webkit-scrollbar { display: none; }
+    .cat-nav a {
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 14px;
+      color: #3d3d3d;
+      white-space: nowrap;
+    }
+    .cat-nav a:hover { background: var(--bg); color: var(--brand); }
+    .collection-nav {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 20px 10px;
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .collection-nav::-webkit-scrollbar { display: none; }
+    .collection-nav a {
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--brand-dark);
+      background: #f4ecdb;
+      white-space: nowrap;
+    }
+    .collection-nav a:hover { background: var(--brand); color: #fff; }
+    .collections-line { font-size: 13px; color: var(--muted); margin: 4px 0 2px; }
+    .collections-line a { color: var(--brand); font-weight: 600; }
+    .collections-line a:hover { text-decoration: underline; }
+
+    /* ---------- Layout ---------- */
+    main { max-width: 1240px; margin: 0 auto; padding: 24px 20px 64px; min-height: 60vh; }
+    h1 { font-size: 30px; margin: 0 0 8px; letter-spacing: -.3px; }
+    h2 { font-size: 22px; margin: 0; letter-spacing: -.2px; }
+    .muted { color: var(--muted); }
+    .crumb { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+    .crumb a:hover { color: var(--brand); text-decoration: underline; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      padding: 11px 22px;
+      font-weight: 700;
+      background: var(--brand);
+      color: #fff;
+      transition: background .15s;
+    }
+    .btn:hover { background: var(--brand-dark); }
+    .btn.alt { background: #fff; border-color: var(--brand); color: var(--brand); }
+    .btn.alt:hover { background: #f4ecdb; }
+    .btn.yellow { background: var(--gold); color: var(--text); }
+    .btn.yellow:hover { background: #f3c02e; }
+    .btn:disabled { opacity: .55; cursor: not-allowed; }
+
+    /* ---------- Hero ---------- */
+    .hero {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      background: #f1e6d0;
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-bottom: 40px;
+    }
+    .hero-text { padding: 44px 40px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 14px; }
+    .hero-badge {
+      background: var(--brand);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .6px;
+      text-transform: uppercase;
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+    .hero-text h1 { font-size: 40px; line-height: 1.1; margin: 0; max-width: 460px; }
+    .hero-text p { margin: 0; color: #4a4438; font-size: 17px; max-width: 440px; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+    .hero img { width: 100%; height: 100%; object-fit: cover; min-height: 280px; }
+
+    /* ---------- Category tiles ---------- */
+    .section { margin-bottom: 44px; }
+    .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+    .section-head a { font-size: 14px; font-weight: 600; color: var(--brand); }
+    .section-head a:hover { text-decoration: underline; }
+    .tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+    .tile {
+      background: #fff;
+      border-radius: var(--radius);
+      overflow: hidden;
+      border: 1px solid var(--line);
+      transition: transform .15s, box-shadow .15s;
+      display: flex;
+      flex-direction: column;
+    }
+    .tile:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0, 0, 0, .07); }
+    .tile img { width: 100%; aspect-ratio: 6 / 4; object-fit: cover; }
+    .tile span { padding: 10px 12px 12px; font-weight: 700; font-size: 14px; text-align: center; }
+
+    /* ---------- Product cards ---------- */
+    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: box-shadow .15s, transform .15s;
+    }
+    .card:hover { box-shadow: 0 10px 22px rgba(0, 0, 0, .07); transform: translateY(-2px); }
+    .card-img { position: relative; }
+    .card-img img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; }
+    .badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .4px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--gold);
+      color: var(--text);
+    }
+    .badge.new { background: var(--brand); color: #fff; }
+    .card-body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 5px; flex: 1; }
+    .card-body h3 { margin: 0; font-size: 15px; line-height: 1.3; }
+    .card-body .card-link:hover h3 { color: var(--brand); }
+    .card-body .short { margin: 0; font-size: 13px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 38px; }
+    .card-meta { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 6px; }
+    .price { font-size: 18px; font-weight: 800; color: var(--brand-dark); }
+    .rating { font-size: 12px; color: var(--muted); white-space: nowrap; }
+    .rating b { color: #b8860b; }
+    .btn-add {
+      width: 100%;
+      border: 1px solid var(--brand);
+      background: #fff;
+      color: var(--brand);
+      font-weight: 700;
+      border-radius: 999px;
+      padding: 8px 12px;
+      margin-top: 10px;
+      transition: background .15s, color .15s;
+    }
+    .btn-add:hover { background: var(--brand); color: #fff; }
+
+    /* ---------- Listing ---------- */
+    .listing { display: grid; grid-template-columns: 230px 1fr; gap: 28px; align-items: start; }
+    .filters {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 18px;
+      position: sticky;
+      top: 120px;
+    }
+    .filters h3 { margin: 0 0 14px; font-size: 16px; }
+    .filter-group { margin-bottom: 16px; }
+    .filter-group > label.title { display: block; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); margin-bottom: 8px; }
+    .filter-group select, .filter-group input[type="number"] {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 8px 10px;
+      background: #fff;
+    }
+    .price-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .color-opt { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 14px; cursor: pointer; }
+    .swatch { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, .15); flex: none; }
+    .filters .btn { width: 100%; padding: 10px; }
+    .listing-top { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; margin-bottom: 16px; flex-wrap: wrap; }
+    .listing-top .count { color: var(--muted); font-size: 14px; }
+    .pagination { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 28px; }
+    .pagination a, .pagination span {
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: #fff;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .pagination a:hover { border-color: var(--brand); color: var(--brand); }
+    .pagination .disabled { opacity: .45; pointer-events: none; }
+    .empty { background: #fff; border: 1px dashed var(--line); border-radius: var(--radius); padding: 40px 20px; text-align: center; color: var(--muted); }
+
+    /* ---------- Product detail ---------- */
+    .product { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 26px; }
+    .product-img { border-radius: 12px; overflow: hidden; background: var(--bg); align-self: start; position: sticky; top: 120px; }
+    .product-img img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; }
+    .product-info .cat { font-size: 13px; font-weight: 700; color: var(--brand); text-transform: uppercase; letter-spacing: .5px; }
+    .product-info h1 { margin: 6px 0 6px; font-size: 28px; }
+    .product-info .price-row { display: flex; align-items: center; gap: 14px; margin: 12px 0; }
+    .product-info .price { font-size: 28px; }
+    .product-info .short { color: #3d3d3d; font-size: 16px; }
+    .variants { margin: 18px 0 6px; }
+    .variants .title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); margin-bottom: 8px; }
+    .variant-list { display: flex; flex-wrap: wrap; gap: 8px; }
+    .variant-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      border: 1.5px solid var(--line);
+      background: #fff;
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 14px;
+    }
+    .variant-btn:hover { border-color: var(--brand); }
+    .variant-btn.active { border-color: var(--brand); background: #f4ecdb; color: var(--brand-dark); font-weight: 700; }
+    .variant-btn:disabled { opacity: .4; cursor: not-allowed; text-decoration: line-through; }
+    .stock { font-size: 14px; font-weight: 600; margin: 12px 0 16px; }
+    .stock.ok { color: var(--green); }
+    .stock.low { color: #a1590b; }
+    .stock.out { color: var(--red); }
+    .buy-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .qty-input { width: 76px; border: 1px solid var(--line); border-radius: 999px; padding: 10px 14px; text-align: center; }
+    .info-block { border-top: 1px solid var(--line); margin-top: 24px; padding-top: 18px; }
+    .info-block h3 { margin: 0 0 8px; font-size: 16px; }
+    .specs { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .specs td { padding: 7px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+    .specs td:first-child { color: var(--muted); width: 42%; }
+
+    /* ---------- Cart / checkout ---------- */
+    .cart-layout { display: grid; grid-template-columns: 1.5fr 1fr; gap: 24px; align-items: start; }
+    .panel { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
+    .panel h2 { margin-bottom: 14px; font-size: 20px; }
+    .cart-item { display: grid; grid-template-columns: 76px 1fr auto; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line); align-items: center; }
+    .cart-item:last-child { border-bottom: 0; }
+    .cart-item img { width: 76px; height: 76px; object-fit: cover; border-radius: 10px; background: var(--bg); }
+    .cart-item h3 { margin: 0 0 2px; font-size: 15px; }
+    .cart-item .meta { font-size: 13px; color: var(--muted); }
+    .cart-item .price-col { text-align: right; }
+    .cart-item .line-total { font-weight: 800; margin-bottom: 6px; }
+    .stepper { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; }
+    .stepper button { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); background: #fff; font-weight: 700; line-height: 1; }
+    .stepper button:hover { border-color: var(--brand); color: var(--brand); }
+    .stepper span { min-width: 22px; text-align: center; font-weight: 700; }
+    .link-btn { background: none; border: 0; color: var(--red); font-size: 13px; padding: 0; text-decoration: underline; }
+    .summary-row { display: flex; justify-content: space-between; padding: 7px 0; font-size: 15px; }
+    .summary-row.total { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 12px; font-size: 19px; font-weight: 800; color: var(--brand-dark); }
+    .free-note { background: #fdf6dd; border-radius: 10px; padding: 10px 12px; font-size: 13px; margin: 10px 0; color: #6b5410; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { font-size: 13px; font-weight: 600; color: #3d3d3d; }
+    .field input { border: 1px solid var(--line); border-radius: 9px; padding: 10px 12px; background: #fff; }
+    .field input:focus, .filter-group select:focus, .filter-group input:focus { outline: 2px solid #d8c09a; border-color: var(--brand); }
+    .form-error { background: #fdecea; color: var(--red); border-radius: 10px; padding: 10px 12px; font-size: 14px; margin-bottom: 12px; display: none; white-space: pre-line; }
+    .form-error.show { display: block; }
+    .checkout-form { margin-top: 18px; }
+    .checkout-form .btn { width: 100%; margin-top: 16px; padding: 13px; }
+
+    /* ---------- Order confirmation ---------- */
+    .confirm { max-width: 760px; margin: 0 auto; }
+    .confirm .panel { margin-bottom: 18px; }
+    .confirm-badge { display: inline-grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: #e3f2e8; color: var(--green); font-size: 26px; margin-bottom: 10px; }
+    .order-no { font-size: 14px; color: var(--muted); }
+    .order-item { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+    .order-item:last-child { border-bottom: 0; }
+
+    /* ---------- Account pages ---------- */
+    .auth-wrap { max-width: 440px; margin: 30px auto; }
+    .auth-wrap .panel { padding: 26px; }
+    .auth-wrap h1 { font-size: 26px; margin-bottom: 6px; }
+    .auth-form { display: flex; flex-direction: column; gap: 14px; margin-top: 18px; }
+    .auth-form .btn { width: 100%; padding: 12px; margin-top: 4px; }
+    .auth-switch { margin: 16px 0 0; font-size: 14px; color: var(--muted); text-align: center; }
+    .auth-switch a { color: var(--brand); font-weight: 600; }
+    .auth-switch a:hover { text-decoration: underline; }
+    .orders-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+    .orders-head h1 { margin: 0; }
+    .order-card { display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; margin-bottom: 12px; }
+    .order-card h3 { margin: 0 0 4px; font-size: 16px; }
+    .order-card .meta { font-size: 13px; color: var(--muted); }
+    .order-card .items-line { font-size: 14px; margin: 8px 0 0; color: #3d3d3d; }
+    .order-card .right { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+    .status-pill { display: inline-block; font-size: 12px; font-weight: 700; text-transform: capitalize; background: #e3f2e8; color: var(--green); padding: 3px 10px; border-radius: 999px; }
+    .status-pill.pending { background: #f4ecdb; color: var(--brand-dark); }
+    .status-pill.cancelled { background: #fbe4e1; color: #a33a2a; }
+    .status-pill.shipped { background: #e3ecf7; color: #2a5d8f; }
+    .staff-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .staff-actions .btn { padding: 9px 14px; font-size: 14px; }
+    .login-note { background: #f4ecdb; color: var(--brand-dark); border-radius: 10px; padding: 10px 12px; font-size: 14px; margin-bottom: 12px; }
+    .login-note a { color: var(--brand); font-weight: 700; text-decoration: underline; }
+
+    /* ---------- Footer & toast ---------- */
+    footer { border-top: 1px solid var(--line); background: #fff; color: var(--muted); font-size: 13px; text-align: center; padding: 24px 20px; }
+    #toast {
+      position: fixed;
+      left: 50%;
+      bottom: 26px;
+      transform: translate(-50%, 30px);
+      background: #1f1f1f;
+      color: #fff;
+      padding: 12px 20px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s, transform .2s;
+      z-index: 50;
+      max-width: calc(100vw - 40px);
+      text-align: center;
+    }
+    #toast.show { opacity: 1; transform: translate(-50%, 0); }
+    #toast.error { background: var(--red); }
+
+    @media (max-width: 1000px) {
+      .tiles { grid-template-columns: repeat(3, 1fr); }
+      .grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 820px) {
+      .header-top { flex-wrap: wrap; }
+      .search { order: 3; max-width: none; flex-basis: 100%; }
+      .hero { grid-template-columns: 1fr; }
+      .hero-text { padding: 28px 24px; }
+      .hero-text h1 { font-size: 30px; }
+      .listing { grid-template-columns: 1fr; }
+      .filters { position: static; }
+      .product { grid-template-columns: 1fr; padding: 18px; }
+      .product-img { position: static; }
+      .cart-layout { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      main { padding: 18px 14px 48px; }
+      .tiles { grid-template-columns: repeat(2, 1fr); }
+      .grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .cart-item { grid-template-columns: 60px 1fr; }
+      .cart-item img { width: 60px; height: 60px; }
+      .cart-item .price-col { grid-column: 2; text-align: left; }
+      .account-btn { max-width: 110px; padding: 9px 10px; }
+      .order-card { grid-template-columns: 1fr; }
+      .order-card .right { align-items: flex-start; text-align: left; }
+      .staff-actions { justify-content: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-top">
+      <a class="logo" href="#/"><img src="/img/logo.png" alt="CasaLuxe - Home Decor &amp; Living"></a>
+      <form class="search" id="search-form" role="search">
+        <input id="search-input" type="search" placeholder="Search sofas, lamps, rugs..." aria-label="Search products" autocomplete="off">
+        <button type="submit">Search</button>
+        <div id="search-suggestions" class="suggestions" hidden></div>
+      </form>
+      <div class="header-actions">
+        <a class="account-btn" id="staff-link" href="#/staff" title="Staff orders" hidden>Staff</a>
+        <a class="account-btn" id="account-link" href="#/login" title="Log in or create an account">Log in</a>
+        <a class="cart-btn" href="#/cart">Cart <span class="count" id="cart-count">0</span></a>
+      </div>
+    </div>
+    <nav class="cat-nav" id="cat-nav" aria-label="Categories"></nav>
+    <nav class="collection-nav" id="collection-nav" aria-label="Collections"></nav>
+  </header>
+
+  <main id="app"></main>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <footer>CasaLuxe demo storefront. All data comes from the local REST API.</footer>
+
+  <script>
+    const appEl = document.getElementById('app');
+    const catNav = document.getElementById('cat-nav');
+    const collectionNav = document.getElementById('collection-nav');
+    const cartCountEl = document.getElementById('cart-count');
+    const toastEl = document.getElementById('toast');
+
+    const state = {
+      categories: null,
+      collections: null,
+      cartId: localStorage.getItem('hh_cart_id') || null,
+      cart: null,
+      token: localStorage.getItem('hh_token') || null,
+      user: null,
+    };
+    let detailState = null; // { product, variantId } for the product page
+    let toastTimer = null;
+
+    /* ---------------- helpers ---------------- */
+    const money = (value, currency = 'PHP') => {
+      try {
+        return new Intl.NumberFormat('en-PH', { style: 'currency', currency, minimumFractionDigits: 2 }).format(value);
+      } catch {
+        return `${currency} ${Number(value).toFixed(2)}`;
+      }
+    };
+
+    const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    }[c]));
+
+    async function api(path, options = {}) {
+      const headers = { 'Content-Type': 'application/json' };
+      if (state.token) headers.Authorization = `Bearer ${state.token}`;
+      const res = await fetch(path, {
+        ...options,
+        headers: { ...headers, ...(options.headers || {}) },
+        body: options.body ? JSON.stringify(options.body) : undefined,
+      });
+      let data = {};
+      try { data = await res.json(); } catch { /* empty body */ }
+      if (!res.ok) {
+        // A stale or ended session token is dropped. Login and register errors stay on the form.
+        if (res.status === 401 && state.token && !path.startsWith('/api/auth/login') && !path.startsWith('/api/auth/register')) {
+          clearAuth();
+        }
+        const err = new Error(data?.error?.message || `Request failed (${res.status})`);
+        err.status = res.status;
+        err.details = data?.error?.details;
+        throw err;
+      }
+      return data;
+    }
+
+    function toast(message, isError = false) {
+      toastEl.textContent = message;
+      toastEl.className = isError ? 'show error' : 'show';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toastEl.className = ''; }, 2600);
+    }
+
+    function setAccountLink() {
+      const link = document.getElementById('account-link');
+      const staffLink = document.getElementById('staff-link');
+      const isStaff = state.user?.role === 'staff';
+      if (staffLink) staffLink.hidden = !isStaff;
+      if (state.user) {
+        link.textContent = `Hi, ${state.user.name.split(' ')[0]}`;
+        link.href = '#/orders';
+        link.title = 'My orders';
+      } else {
+        link.textContent = 'Log in';
+        link.href = '#/login';
+        link.title = 'Log in or create an account';
+      }
+    }
+
+    function clearAuth() {
+      state.token = null;
+      state.user = null;
+      localStorage.removeItem('hh_token');
+      localStorage.removeItem('hh_user');
+      setAccountLink();
+    }
+
+    function saveAuth(data) {
+      state.token = data.token;
+      state.user = data.user;
+      localStorage.setItem('hh_token', data.token);
+      localStorage.setItem('hh_user', JSON.stringify(data.user));
+      setAccountLink();
+    }
+
+    // Checks the saved token once per page load. A bad or expired token is removed.
+    async function initAuth() {
+      if (state.token) {
+        try {
+          const data = await api('/api/auth/me');
+          state.user = data.user;
+        } catch {
+          clearAuth();
+        }
+      }
+      setAccountLink();
+    }
+
+    function setCartCount() {
+      const count = state.cart?.item_count || 0;
+      cartCountEl.textContent = count;
+    }
+
+    function hashFor(path, params) {
+      const qs = params?.toString();
+      return `#${path}${qs ? `?${qs}` : ''}`;
+    }
+
+    function parseHash() {
+      const raw = location.hash.slice(1) || '/';
+      const [pathPart, queryPart] = raw.split('?');
+      return {
+        parts: pathPart.split('/').filter(Boolean).map(decodeURIComponent),
+        query: new URLSearchParams(queryPart || ''),
+      };
+    }
+
+    const stockText = (variant) => {
+      if (!variant) return { text: 'Out of stock', cls: 'out' };
+      if (variant.stock <= 0) return { text: 'Out of stock', cls: 'out' };
+      if (variant.stock <= 5) return { text: `Only ${variant.stock} left in stock`, cls: 'low' };
+      return { text: 'In stock - ready to ship', cls: 'ok' };
+    };
+
+    /* ---------------- header ---------------- */
+    async function loadCategories() {
+      if (state.categories) return state.categories;
+      const [catData, colData] = await Promise.all([api('/api/categories'), api('/api/collections')]);
+      state.categories = catData.categories;
+      state.collections = colData.collections;
+      catNav.innerHTML = [
+        '<a href="#/products">All products</a>',
+        ...state.categories.map((c) => `<a href="#/category/${esc(c.slug)}">${esc(c.name)}</a>`),
+      ].join('');
+      collectionNav.innerHTML = state.collections
+        .map((c) => `<a href="#/collection/${esc(c.slug)}">${esc(c.name)}</a>`)
+        .join('');
+      return state.categories;
+    }
+
+    const searchInputEl = document.getElementById('search-input');
+    const suggestionsEl = document.getElementById('search-suggestions');
+    let suggestionsTimer = null;
+    let suggestionsSeq = 0;
+
+    function hideSuggestions() {
+      suggestionsEl.hidden = true;
+      suggestionsEl.innerHTML = '';
+    }
+
+    function renderSuggestions(data) {
+      const html = [];
+      if (data.products.length) {
+        html.push('<div class="sugg-group">Products</div>');
+        for (const p of data.products) {
+          html.push(`<a class="sugg-item" href="#/product/${esc(p.slug)}"><img src="${esc(p.image_url)}" alt=""><span>${esc(p.name)}</span><span class="sugg-meta">${esc(p.category)}</span></a>`);
+        }
+      }
+      if (data.categories.length) {
+        html.push('<div class="sugg-group">Categories</div>');
+        for (const c of data.categories) html.push(`<a class="sugg-item" href="#/category/${esc(c.slug)}">${esc(c.name)}</a>`);
+      }
+      if (data.collections.length) {
+        html.push('<div class="sugg-group">Collections</div>');
+        for (const c of data.collections) html.push(`<a class="sugg-item" href="#/collection/${esc(c.slug)}">${esc(c.name)}</a>`);
+      }
+      if (!html.length) { hideSuggestions(); return; }
+      html.push(`<a class="sugg-all" href="${hashFor('/search', new URLSearchParams({ q: data.query }))}">See all results for "${esc(data.query)}"</a>`);
+      suggestionsEl.innerHTML = html.join('');
+      suggestionsEl.hidden = false;
+    }
+
+    async function loadSuggestions(value) {
+      const query = value.trim();
+      if (query.length < 2) { hideSuggestions(); return; }
+      const seq = ++suggestionsSeq;
+      try {
+        const data = await api(`/api/search/suggestions?q=${encodeURIComponent(query)}`);
+        if (seq !== suggestionsSeq) return;
+        renderSuggestions(data);
+      } catch {
+        hideSuggestions();
+      }
+    }
+
+    searchInputEl.addEventListener('input', () => {
+      clearTimeout(suggestionsTimer);
+      suggestionsTimer = setTimeout(() => loadSuggestions(searchInputEl.value), 150);
+    });
+    searchInputEl.addEventListener('focus', () => {
+      if (searchInputEl.value.trim().length >= 2) loadSuggestions(searchInputEl.value);
+    });
+    searchInputEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') hideSuggestions();
+    });
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.search')) hideSuggestions();
+    });
+
+    document.getElementById('search-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const value = searchInputEl.value.trim();
+      if (!value) return;
+      hideSuggestions();
+      location.hash = hashFor('/search', new URLSearchParams({ q: value }));
+    });
+
+    /* ---------------- cart actions ---------------- */
+    async function refreshCart() {
+      if (!state.cartId) { state.cart = null; setCartCount(); return null; }
+      try {
+        state.cart = await api(`/api/carts/${state.cartId}`);
+      } catch (err) {
+        if (err.status === 404) {
+          state.cartId = null;
+          localStorage.removeItem('hh_cart_id');
+          state.cart = null;
+        }
+      }
+      setCartCount();
+      return state.cart;
+    }
+
+    async function ensureCart() {
+      if (state.cartId) {
+        try {
+          await api(`/api/carts/${state.cartId}`);
+          return state.cartId;
+        } catch (err) {
+          if (err.status !== 404) throw err;
+        }
+      }
+      const cart = await api('/api/carts', { method: 'POST' });
+      state.cartId = cart.id;
+      localStorage.setItem('hh_cart_id', cart.id);
+      return cart.id;
+    }
+
+    async function addToCart(productId, variantId, quantity) {
+      try {
+        const cartId = await ensureCart();
+        const body = { product_id: productId, quantity };
+        if (variantId) body.variant_id = variantId;
+        state.cart = await api(`/api/carts/${cartId}/items`, { method: 'POST', body });
+        setCartCount();
+        toast('Added to cart');
+      } catch (err) {
+        toast(err.message, true);
+        refreshCartBadgeOnly();
+      }
+    }
+
+    async function refreshCartBadgeOnly() {
+      if (!state.cartId) return;
+      try {
+        state.cart = await api(`/api/carts/${state.cartId}`);
+      } catch { /* ignore */ }
+      setCartCount();
+    }
+
+    async function changeQty(itemId, delta) {
+      const item = state.cart?.items.find((i) => i.id === itemId);
+      if (!item) return;
+      const quantity = item.quantity + delta;
+      try {
+        state.cart = await api(`/api/carts/${state.cartId}/items/${itemId}`, {
+          method: 'PATCH',
+          body: { quantity },
+        });
+        setCartCount();
+        renderCart();
+      } catch (err) {
+        toast(err.message, true);
+      }
+    }
+
+    async function removeItem(itemId) {
+      try {
+        state.cart = await api(`/api/carts/${state.cartId}/items/${itemId}`, { method: 'DELETE' });
+        setCartCount();
+        renderCart();
+      } catch (err) {
+        toast(err.message, true);
+      }
+    }
+
+    /* ---------------- views ---------------- */
+    function productCard(p) {
+      const badge = p.badges.includes('new')
+        ? '<span class="badge new">New</span>'
+        : (p.badges.includes('bestseller') ? '<span class="badge">Best seller</span>' : '');
+      return `
+        <article class="card">
+          <div class="card-img">
+            <a href="#/product/${esc(p.slug)}"><img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy"></a>
+            ${badge}
+          </div>
+          <div class="card-body">
+            <a class="card-link" href="#/product/${esc(p.slug)}"><h3>${esc(p.name)}</h3></a>
+            <p class="short">${esc(p.short_description)}</p>
+            <div class="card-meta">
+              <span class="price">${esc(money(p.price, p.currency))}</span>
+              <span class="rating"><b>&#9733;</b> ${p.rating} (${p.review_count})</span>
+            </div>
+            <button class="btn-add" data-add="${p.id}" ${p.in_stock ? '' : 'disabled'}>${p.in_stock ? 'Add to cart' : 'Out of stock'}</button>
+          </div>
+        </article>`;
+    }
+
+    function productGrid(products) {
+      return `<div class="grid">${products.map(productCard).join('')}</div>`;
+    }
+
+    async function renderHome() {
+      const data = await api('/api/home');
+      const tiles = data.categories.map((c) => `
+        <a class="tile" href="#/category/${esc(c.slug)}">
+          <img src="${esc(c.image_url)}" alt="${esc(c.name)}" loading="lazy">
+          <span>${esc(c.name)}</span>
+        </a>`).join('');
+
+      const sections = data.sections.map((s) => {
+        const link = `#${s.link.replace('/api/products', '/products')}&title=${encodeURIComponent(s.title)}`;
+        return `
+          <section class="section">
+            <div class="section-head">
+              <h2>${esc(s.title)}</h2>
+              <a href="${esc(link)}">See all</a>
+            </div>
+            ${productGrid(s.products)}
+          </section>`;
+      }).join('');
+
+      const collectionTiles = (data.collections || []).map((c) => `
+        <a class="tile" href="#/collection/${esc(c.slug)}">
+          <img src="${esc(c.image_url)}" alt="${esc(c.name)}" loading="lazy">
+          <span>${esc(c.name)}</span>
+        </a>`).join('');
+
+      const cta = `#${data.hero.cta_link}`;
+      const secondary = `#${data.hero.secondary_link}`;
+
+      appEl.innerHTML = `
+        <section class="hero">
+          <div class="hero-text">
+            <span class="hero-badge">${esc(data.hero.badge)}</span>
+            <h1>${esc(data.hero.title)}</h1>
+            <p>${esc(data.hero.subtitle)}</p>
+            <div class="hero-actions">
+              <a class="btn" href="${esc(cta)}">${esc(data.hero.cta_label)}</a>
+              <a class="btn alt" href="${esc(secondary)}">${esc(data.hero.secondary_label)}</a>
+            </div>
+          </div>
+          <img src="${esc(data.hero.image_url)}" alt="Living room scene">
+        </section>
+
+        <section class="section">
+          <div class="section-head"><h2>Shop by category</h2><a href="#/products">All products</a></div>
+          <div class="tiles">${tiles}</div>
+        </section>
+
+        <section class="section">
+          <div class="section-head"><h2>Shop by collection</h2></div>
+          <div class="tiles">${collectionTiles}</div>
+        </section>
+
+        ${sections}`;
+      document.title = `${data.store.name} - Furniture & Home Decor`;
+    }
+
+    async function renderListing({ category = null, collection = null, query }) {
+      const qs = new URLSearchParams();
+      for (const key of ['q', 'flag', 'color', 'sort', 'page', 'min_price', 'max_price', 'title']) {
+        const value = query.get(key);
+        if (value) qs.set(key, value);
+      }
+      const apiQs = new URLSearchParams(qs);
+      apiQs.delete('title');
+      const url = collection
+        ? `/api/collections/${encodeURIComponent(collection)}?${apiQs}`
+        : (category
+          ? `/api/categories/${encodeURIComponent(category)}?${apiQs}`
+          : `/api/products?${apiQs}`);
+
+      const data = await api(url);
+      const title = data.collection
+        ? data.collection.name
+        : (data.category
+          ? data.category.name
+          : (query.get('title') || (query.get('q') ? `Results for "${query.get('q')}"` : 'All products')));
+
+      const basePath = collection
+        ? `/collection/${collection}`
+        : (category ? `/category/${category}` : (query.get('q') ? '/search' : '/products'));
+
+      const current = {
+        color: query.get('color') || '',
+        sort: data.sort,
+        min_price: query.get('min_price') || '',
+        max_price: query.get('max_price') || '',
+      };
+
+      const colorOptions = [
+        `<label class="color-opt"><input type="radio" name="color" value="" ${current.color ? '' : 'checked'}> All colors</label>`,
+        ...data.filters.colors.map((c) => `
+          <label class="color-opt">
+            <input type="radio" name="color" value="${esc(c.color)}" ${current.color === c.color ? 'checked' : ''}>
+            <span class="swatch" style="background:${esc(c.color_hex || '#ccc')}"></span>${esc(c.color)}
+          </label>`),
+      ].join('');
+
+      const keep = new URLSearchParams();
+      for (const key of ['q', 'flag', 'title']) if (query.get(key)) keep.set(key, query.get(key));
+
+      const sortOptions = [
+        ...(query.get('q') ? [['relevance', 'Best match']] : []),
+        ['popular', 'Most popular'],
+        ['newest', 'Newest'],
+        ['price_asc', 'Price: low to high'],
+        ['price_desc', 'Price: high to low'],
+        ['rating', 'Highest rated'],
+        ['name', 'Name A-Z'],
+      ].map(([value, label]) => `<option value="${value}" ${current.sort === value ? 'selected' : ''}>${label}</option>`).join('');
+
+      const pageLink = (page) => {
+        const p = new URLSearchParams(qs);
+        p.set('page', page);
+        return hashFor(basePath, p);
+      };
+
+      let pagination = '';
+      if (data.total_pages > 1) {
+        pagination = `
+          <div class="pagination">
+            <a class="${data.page <= 1 ? 'disabled' : ''}" href="${pageLink(data.page - 1)}">&larr; Prev</a>
+            <span>Page ${data.page} of ${data.total_pages}</span>
+            <a class="${data.page >= data.total_pages ? 'disabled' : ''}" href="${pageLink(data.page + 1)}">Next &rarr;</a>
+          </div>`;
+      }
+
+      const crumbParent = data.collection
+        ? `<a href="#/">Home</a> / Collections / ${esc(data.collection.name)}`
+        : (data.category
+          ? `<a href="#/">Home</a> / <a href="#/category/${esc(data.category.slug)}">${esc(data.category.name)}</a>`
+          : '<a href="#/">Home</a> / All products');
+
+      appEl.innerHTML = `
+        <div class="crumb">${crumbParent}</div>
+        <div class="listing">
+          <form class="filters" id="filters-form">
+            <h3>Filter</h3>
+            ${[...keep.entries()].map(([k, v]) => `<input type="hidden" name="keep_${esc(k)}" value="${esc(v)}">`).join('')}
+            <div class="filter-group">
+              <label class="title" for="sort">Sort by</label>
+              <select id="sort" name="sort">${sortOptions}</select>
+            </div>
+            <div class="filter-group">
+              <span class="title">Color</span>
+              ${colorOptions || '<span class="muted">No colors</span>'}
+            </div>
+            <div class="filter-group">
+              <span class="title">Price (${esc(data.items[0]?.currency || 'PHP')})</span>
+              <div class="price-inputs">
+                <input type="number" name="min_price" min="0" placeholder="Min" value="${esc(current.min_price)}" aria-label="Minimum price">
+                <input type="number" name="max_price" min="0" placeholder="Max" value="${esc(current.max_price)}" aria-label="Maximum price">
+              </div>
+            </div>
+            <button class="btn" type="submit">Apply filters</button>
+          </form>
+
+          <div>
+            <div class="listing-top">
+              <h1>${esc(title)}</h1>
+              <span class="count">${data.total} ${data.total === 1 ? 'product' : 'products'}</span>
+            </div>
+            ${data.items.length
+              ? productGrid(data.items)
+              : `<div class="empty">No products match ${query.get('q') ? `"${esc(query.get('q'))}"` : 'your filters'}. Try another word, color or price range.</div>`}
+            ${pagination}
+          </div>
+        </div>`;
+
+      document.title = `${title} - CasaLuxe`;
+
+      document.getElementById('filters-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const form = new FormData(e.target);
+        const p = new URLSearchParams();
+        for (const [k, v] of form.entries()) {
+          if (k.startsWith('keep_')) {
+            if (v) p.set(k.slice(5), v);
+          } else if (v !== '' && v !== null) {
+            p.set(k, v);
+          }
+        }
+        p.delete('page');
+        location.hash = hashFor(basePath, p);
+      });
+    }
+
+    // Furniture by price: one product grid for each price range.
+    async function renderPriceCollection(slug) {
+      const data = await api(`/api/collections/${encodeURIComponent(slug)}`);
+      const { collection, bands } = data;
+      const bandHtml = bands.map((b) => `
+        <section class="section">
+          <div class="section-head">
+            <h2>${esc(b.label)}</h2>
+            <span class="muted">${b.total} ${b.total === 1 ? 'product' : 'products'}</span>
+          </div>
+          ${b.products.length ? productGrid(b.products) : '<div class="empty">No furniture in this price range.</div>'}
+        </section>`).join('');
+
+      appEl.innerHTML = `
+        <div class="crumb"><a href="#/">Home</a> / Collections / ${esc(collection.name)}</div>
+        <div class="listing-top" style="margin-bottom:18px">
+          <div>
+            <h1>${esc(collection.name)}</h1>
+            <p class="muted" style="margin:6px 0 0">${esc(collection.description)}</p>
+          </div>
+          <span class="count">${data.total} ${data.total === 1 ? 'product' : 'products'}</span>
+        </div>
+        ${bandHtml}`;
+
+      document.title = `${collection.name} - CasaLuxe`;
+    }
+
+    async function renderCollection(slug, query) {
+      const info = (state.collections || []).find((c) => c.slug === slug);
+      if (info && info.kind === 'price') {
+        await renderPriceCollection(slug);
+        return;
+      }
+      await renderListing({ collection: slug, query });
+    }
+
+    function selectVariant(variantId) {
+      if (!detailState) return;
+      const variant = detailState.product.variants.find((v) => v.id === variantId);
+      if (!variant) return;
+      detailState.variantId = variantId;
+
+      document.querySelectorAll('.variant-btn').forEach((btn) => {
+        btn.classList.toggle('active', Number(btn.dataset.variant) === variantId);
+      });
+      const priceEl = document.getElementById('detail-price');
+      if (priceEl) priceEl.textContent = money(variant.price, detailState.product.currency);
+      const stockEl = document.getElementById('detail-stock');
+      if (stockEl) {
+        const s = stockText(variant);
+        stockEl.textContent = s.text;
+        stockEl.className = `stock ${s.cls}`;
+      }
+      const addBtn = document.getElementById('detail-add');
+      if (addBtn) {
+        addBtn.disabled = variant.stock <= 0;
+        addBtn.textContent = variant.stock <= 0 ? 'Out of stock' : 'Add to cart';
+      }
+    }
+
+    async function renderProduct(slug) {
+      const p = await api(`/api/products/${encodeURIComponent(slug)}`);
+      const firstInStock = p.variants.find((v) => v.stock > 0) || p.variants[0];
+      detailState = { product: p, variantId: firstInStock.id };
+
+      const variantButtons = p.variants.map((v) => `
+        <button type="button" class="variant-btn ${v.id === firstInStock.id ? 'active' : ''}" data-variant="${v.id}" ${v.stock <= 0 ? 'disabled' : ''}>
+          ${v.color_hex ? `<span class="swatch" style="background:${esc(v.color_hex)}"></span>` : ''}
+          ${esc(v.label)}
+        </button>`).join('');
+
+      const s = stockText(firstInStock);
+      const dims = p.dimensions || {};
+      const dimText = [dims.width_cm, dims.depth_cm, dims.height_cm].every((n) => n != null)
+        ? `${dims.width_cm} x ${dims.depth_cm} x ${dims.height_cm} cm (W x D x H)`
+        : '-';
+
+      appEl.innerHTML = `
+        <div class="crumb">
+          <a href="#/">Home</a> / <a href="#/category/${esc(p.category.slug)}">${esc(p.category.name)}</a> / ${esc(p.name)}
+        </div>
+        <div class="product">
+          <div class="product-img"><img src="${esc(p.image_url)}" alt="${esc(p.name)}"></div>
+          <div class="product-info">
+            <a class="cat" href="#/category/${esc(p.category.slug)}">${esc(p.category.name)}</a>
+            ${p.collections?.length ? `<div class="collections-line">In collections: ${p.collections.map((c) => `<a href="#/collection/${esc(c.slug)}">${esc(c.name)}</a>`).join(' &middot; ')}</div>` : ''}
+            <h1>${esc(p.name)}</h1>
+            <span class="rating"><b>&#9733;</b> ${p.rating} - ${p.review_count} reviews</span>
+            <div class="price-row">
+              <span class="price" id="detail-price">${esc(money(firstInStock.price, p.currency))}</span>
+            </div>
+            <p class="short">${esc(p.short_description)}</p>
+
+            <div class="variants">
+              <div class="title">${p.variants.length > 1 ? 'Choose option' : 'Option'}</div>
+              <div class="variant-list">${variantButtons}</div>
+            </div>
+
+            <div class="stock ${s.cls}" id="detail-stock">${esc(s.text)}</div>
+
+            <div class="buy-row">
+              <input class="qty-input" id="detail-qty" type="number" min="1" max="99" value="1" aria-label="Quantity">
+              <button class="btn yellow" id="detail-add" data-add="${p.id}" data-detail="1" ${firstInStock.stock <= 0 ? 'disabled' : ''}>
+                ${firstInStock.stock <= 0 ? 'Out of stock' : 'Add to cart'}
+              </button>
+            </div>
+
+            <div class="info-block">
+              <h3>About this product</h3>
+              <p class="muted">${esc(p.description)}</p>
+            </div>
+
+            <div class="info-block">
+              <h3>Product details</h3>
+              <table class="specs">
+                <tr><td>Material</td><td>${esc(p.material || '-')}</td></tr>
+                <tr><td>Dimensions</td><td>${esc(dimText)}</td></tr>
+                <tr><td>Weight</td><td>${p.weight_kg != null ? `${p.weight_kg} kg` : '-'}</td></tr>
+                <tr><td>Color</td><td>${esc(p.color_name || '-')}</td></tr>
+                <tr><td>Article number</td><td>${esc(String(p.id).padStart(6, '0'))}</td></tr>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        ${p.related.length ? `
+          <section class="section" style="margin-top:36px">
+            <div class="section-head"><h2>You may also like</h2><a href="#/category/${esc(p.category.slug)}">See all ${esc(p.category.name)}</a></div>
+            ${productGrid(p.related)}
+          </section>` : ''}`;
+
+      document.title = `${p.name} - CasaLuxe`;
+    }
+
+    async function renderCart() {
+      detailState = null;
+      const cart = await refreshCart();
+
+      if (!cart || cart.items.length === 0) {
+        appEl.innerHTML = `
+          <div class="empty" style="max-width:620px;margin:40px auto">
+            <h1 style="font-size:24px">Your cart is empty</h1>
+            <p>Find something you like and add it to your cart.</p>
+            <a class="btn" href="#/products">Browse products</a>
+          </div>`;
+        document.title = 'Cart - CasaLuxe';
+        return;
+      }
+
+      const itemsHtml = cart.items.map((item) => `
+        <div class="cart-item">
+          <a href="#/product/${esc(item.slug)}"><img src="${esc(item.image_url)}" alt="${esc(item.name)}"></a>
+          <div>
+            <a href="#/product/${esc(item.slug)}"><h3>${esc(item.name)}</h3></a>
+            <div class="meta">${esc(item.variant.label)}</div>
+            <div class="meta">${esc(money(item.unit_price, cart.currency))} each</div>
+            <div class="stepper">
+              <button type="button" data-qty="dec" data-item="${item.id}" aria-label="Decrease quantity">&minus;</button>
+              <span>${item.quantity}</span>
+              <button type="button" data-qty="inc" data-item="${item.id}" aria-label="Increase quantity">+</button>
+            </div>
+          </div>
+          <div class="price-col">
+            <div class="line-total">${esc(money(item.line_total, cart.currency))}</div>
+            <button type="button" class="link-btn" data-remove="${item.id}">Remove</button>
+          </div>
+        </div>`).join('');
+
+      const freeNote = cart.shipping > 0
+        ? `<div class="free-note">Add ${esc(money(cart.free_shipping_threshold - cart.subtotal, cart.currency))} more to get free shipping.</div>`
+        : '<div class="free-note">You get free shipping on this order.</div>';
+
+      appEl.innerHTML = `
+        <div class="crumb"><a href="#/">Home</a> / Cart</div>
+        <h1>Shopping cart</h1>
+        <div class="cart-layout" style="margin-top:18px">
+          <div class="panel">
+            <h2>${cart.item_count} ${cart.item_count === 1 ? 'item' : 'items'}</h2>
+            ${itemsHtml}
+            <div style="margin-top:14px"><a class="btn alt" href="#/products">Continue shopping</a></div>
+          </div>
+
+          <div class="panel">
+            <h2>Order summary</h2>
+            <div class="summary-row"><span>Subtotal</span><span>${esc(money(cart.subtotal, cart.currency))}</span></div>
+            <div class="summary-row"><span>Shipping</span><span>${cart.shipping === 0 ? 'Free' : esc(money(cart.shipping, cart.currency))}</span></div>
+            ${freeNote}
+            <div class="summary-row total"><span>Total</span><span>${esc(money(cart.total, cart.currency))}</span></div>
+
+            <form class="checkout-form" id="checkout-form">
+              <h2 style="font-size:17px;margin-bottom:12px">Delivery details</h2>
+              ${state.user
+                ? `<div class="login-note">Ordering as <b>${esc(state.user.name)}</b> (${esc(state.user.email)}). This order will be saved to your account.</div>`
+                : '<div class="login-note"><a href="#/login">Log in</a> to save this order to your account. Or check out as a guest.</div>'}
+              <div class="form-error" id="checkout-error"></div>
+              <div class="form-grid">
+                <div class="field full"><label for="c-name">Full name</label><input id="c-name" name="name" value="${esc(state.user?.name || '')}" required autocomplete="name"></div>
+                <div class="field"><label for="c-email">Email</label><input id="c-email" name="email" type="email" value="${esc(state.user?.email || '')}" required autocomplete="email"></div>
+                <div class="field"><label for="c-phone">Phone</label><input id="c-phone" name="phone" autocomplete="tel"></div>
+                <div class="field full"><label for="c-address">Street address</label><input id="c-address" name="address" required autocomplete="street-address"></div>
+                <div class="field"><label for="c-city">City</label><input id="c-city" name="city" required autocomplete="address-level2"></div>
+                <div class="field"><label for="c-postal">Postal code</label><input id="c-postal" name="postal_code" autocomplete="postal-code"></div>
+                <div class="field full"><label for="c-country">Country</label><input id="c-country" name="country" value="Philippines"></div>
+              </div>
+              <button class="btn" type="submit" id="place-order">Place order</button>
+            </form>
+          </div>
+        </div>`;
+
+      document.title = 'Cart - CasaLuxe';
+
+      document.getElementById('checkout-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errorEl = document.getElementById('checkout-error');
+        const btn = document.getElementById('place-order');
+        errorEl.className = 'form-error';
+        errorEl.textContent = '';
+
+        const form = new FormData(e.target);
+        const customer = Object.fromEntries(form.entries());
+        btn.disabled = true;
+        btn.textContent = 'Placing order...';
+        try {
+          const result = await api('/api/orders', {
+            method: 'POST',
+            body: { cart_id: state.cartId, customer },
+          });
+          state.cartId = null;
+          state.cart = null;
+          localStorage.removeItem('hh_cart_id');
+          setCartCount();
+          location.hash = `#/order/${encodeURIComponent(result.order.order_number)}`;
+        } catch (err) {
+          errorEl.textContent = err.message + (err.details
+            ? '\n' + Object.values(err.details).join('\n')
+            : '');
+          errorEl.className = 'form-error show';
+          btn.disabled = false;
+          btn.textContent = 'Place order';
+        }
+      });
+    }
+
+    async function renderOrder(orderNumber) {
+      detailState = null;
+      let order;
+      try {
+        ({ order } = await api(`/api/orders/${encodeURIComponent(orderNumber)}`));
+      } catch (err) {
+        const title = err.status === 401
+          ? 'Please log in to view this order'
+          : (err.status === 403 ? 'This order belongs to another account' : 'Order not found');
+        const action = err.status === 401
+          ? '<a class="btn" href="#/login">Log in</a>'
+          : '<a class="btn" href="#/">Back to home</a>';
+        appEl.innerHTML = `<div class="empty" style="max-width:620px;margin:40px auto">
+          <h1 style="font-size:24px">${title}</h1>
+          <p>${esc(err.message)}</p>
+          ${action}
+        </div>`;
+        return;
+      }
+
+      const o = order;
+      appEl.innerHTML = `
+        <div class="confirm">
+          <div class="panel">
+            <div class="confirm-badge">&#10003;</div>
+            <h1>Thank you, ${esc(o.customer.name.split(' ')[0])}!</h1>
+            <p class="muted">Your order has been received. A copy of the details is shown below.</p>
+            <p class="order-no">Order number: <b>${esc(o.order_number)}</b> &nbsp;|&nbsp; Status: <b>${esc(o.status)}</b></p>
+            ${o.can_cancel ? '<div style="margin-top:12px"><button class="btn alt" type="button" id="cancel-order-btn">Cancel order</button></div>' : ''}
+          </div>
+
+          <div class="panel">
+            <h2>Order summary</h2>
+            ${o.items.map((i) => `
+              <div class="order-item">
+                <span>${esc(i.name)} <span class="muted">(${esc(i.variant_label)})</span> x ${i.quantity}</span>
+                <b>${esc(money(i.line_total, o.currency))}</b>
+              </div>`).join('')}
+            <div class="summary-row" style="margin-top:8px"><span>Subtotal</span><span>${esc(money(o.subtotal, o.currency))}</span></div>
+            <div class="summary-row"><span>Shipping</span><span>${o.shipping === 0 ? 'Free' : esc(money(o.shipping, o.currency))}</span></div>
+            <div class="summary-row total"><span>Total</span><span>${esc(money(o.total, o.currency))}</span></div>
+          </div>
+
+          <div class="panel">
+            <h2>Delivery address</h2>
+            <p style="margin:0">${esc(o.customer.name)}<br>
+              ${esc(o.customer.address)}<br>
+              ${esc(o.customer.city)}${o.customer.postal_code ? `, ${esc(o.customer.postal_code)}` : ''}<br>
+              ${esc(o.customer.country || '')}<br>
+              <span class="muted">${esc(o.customer.email)}${o.customer.phone ? ` - ${esc(o.customer.phone)}` : ''}</span>
+            </p>
+            <div style="margin-top:16px"><a class="btn" href="#/products">Continue shopping</a></div>
+          </div>
+        </div>`;
+      document.title = `Order ${o.order_number} - CasaLuxe`;
+
+      const cancelBtn = document.getElementById('cancel-order-btn');
+      if (cancelBtn) cancelBtn.addEventListener('click', async () => {
+        if (!confirm('Cancel this order? The items go back in stock.')) return;
+        cancelBtn.disabled = true;
+        try {
+          await api(`/api/orders/${encodeURIComponent(orderNumber)}/cancel`, { method: 'POST', body: { email: o.customer.email } });
+          toast('Order cancelled');
+          renderOrder(orderNumber);
+        } catch (err) {
+          toast(err.message);
+          cancelBtn.disabled = false;
+        }
+      });
+    }
+
+    /* ---------------- account views ---------------- */
+    function showFormError(el, err) {
+      el.textContent = err.message + (err.details ? '\n' + Object.values(err.details).join('\n') : '');
+      el.className = 'form-error show';
+    }
+
+    function renderLogin() {
+      detailState = null;
+      if (state.user) {
+        appEl.innerHTML = `
+          <div class="auth-wrap"><div class="panel">
+            <h1>You are logged in</h1>
+            <p class="muted">Signed in as ${esc(state.user.name)} (${esc(state.user.email)}).</p>
+            <p style="margin-top:16px"><a class="btn" href="#/orders">My orders</a></p>
+          </div></div>`;
+        document.title = 'Log in - CasaLuxe';
+        return;
+      }
+
+      appEl.innerHTML = `
+        <div class="auth-wrap"><div class="panel">
+          <h1>Log in</h1>
+          <p class="muted">Log in to see your orders and save new orders to your account.</p>
+          <form class="auth-form" id="login-form" novalidate>
+            <div class="form-error" id="login-error"></div>
+            <div class="field"><label for="login-email">Email</label><input id="login-email" name="email" type="email" autocomplete="email" required></div>
+            <div class="field"><label for="login-password">Password</label><input id="login-password" name="password" type="password" autocomplete="current-password" required></div>
+            <button class="btn" type="submit" id="login-submit">Log in</button>
+          </form>
+          <p class="auth-switch">New here? <a href="#/register">Create an account</a></p>
+        </div></div>`;
+      document.title = 'Log in - CasaLuxe';
+
+      document.getElementById('login-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errorEl = document.getElementById('login-error');
+        const btn = document.getElementById('login-submit');
+        errorEl.className = 'form-error';
+        errorEl.textContent = '';
+        const form = new FormData(e.target);
+        btn.disabled = true;
+        btn.textContent = 'Logging in...';
+        try {
+          const data = await api('/api/auth/login', {
+            method: 'POST',
+            body: { email: form.get('email'), password: form.get('password') },
+          });
+          saveAuth(data);
+          toast(`Welcome back, ${data.user.name.split(' ')[0]}`);
+          location.hash = '#/orders';
+        } catch (err) {
+          showFormError(errorEl, err);
+          btn.disabled = false;
+          btn.textContent = 'Log in';
+        }
+      });
+    }
+
+    function renderRegister() {
+      detailState = null;
+      if (state.user) {
+        appEl.innerHTML = `
+          <div class="auth-wrap"><div class="panel">
+            <h1>You are logged in</h1>
+            <p class="muted">Signed in as ${esc(state.user.name)} (${esc(state.user.email)}).</p>
+            <p style="margin-top:16px"><a class="btn" href="#/orders">My orders</a></p>
+          </div></div>`;
+        document.title = 'Create account - CasaLuxe';
+        return;
+      }
+
+      appEl.innerHTML = `
+        <div class="auth-wrap"><div class="panel">
+          <h1>Create account</h1>
+          <p class="muted">Save your orders and see them any time.</p>
+          <form class="auth-form" id="register-form" novalidate>
+            <div class="form-error" id="register-error"></div>
+            <div class="field"><label for="reg-name">Full name</label><input id="reg-name" name="name" autocomplete="name" required></div>
+            <div class="field"><label for="reg-email">Email</label><input id="reg-email" name="email" type="email" autocomplete="email" required></div>
+            <div class="field"><label for="reg-password">Password</label><input id="reg-password" name="password" type="password" autocomplete="new-password" minlength="8" required><span class="muted" style="font-size:12px">At least 8 characters.</span></div>
+            <button class="btn" type="submit" id="register-submit">Create account</button>
+          </form>
+          <p class="auth-switch">Already have an account? <a href="#/login">Log in</a></p>
+        </div></div>`;
+      document.title = 'Create account - CasaLuxe';
+
+      document.getElementById('register-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errorEl = document.getElementById('register-error');
+        const btn = document.getElementById('register-submit');
+        errorEl.className = 'form-error';
+        errorEl.textContent = '';
+        const form = new FormData(e.target);
+        btn.disabled = true;
+        btn.textContent = 'Creating account...';
+        try {
+          const data = await api('/api/auth/register', {
+            method: 'POST',
+            body: { name: form.get('name'), email: form.get('email'), password: form.get('password') },
+          });
+          saveAuth(data);
+          toast(`Welcome, ${data.user.name.split(' ')[0]}`);
+          location.hash = '#/orders';
+        } catch (err) {
+          showFormError(errorEl, err);
+          btn.disabled = false;
+          btn.textContent = 'Create account';
+        }
+      });
+    }
+
+    async function renderOrders() {
+      detailState = null;
+      const loginPrompt = (message) => {
+        appEl.innerHTML = `
+          <div class="empty" style="max-width:620px;margin:40px auto">
+            <h1 style="font-size:24px">Please log in</h1>
+            <p>${esc(message)}</p>
+            <a class="btn" href="#/login">Log in</a>
+            <a class="btn alt" href="#/register" style="margin-left:8px">Create account</a>
+          </div>`;
+        document.title = 'My orders - CasaLuxe';
+      };
+
+      if (!state.token) {
+        loginPrompt('Log in to see your orders.');
+        return;
+      }
+
+      let orders;
+      try {
+        ({ orders } = await api('/api/orders'));
+      } catch (err) {
+        if (err.status === 401) {
+          loginPrompt('Your session has ended. Log in again to see your orders.');
+          return;
+        }
+        throw err;
+      }
+
+      const cards = orders.map((o) => {
+        const names = o.items.map((i) => `${i.name}${i.quantity > 1 ? ` x ${i.quantity}` : ''}`).join(', ');
+        const date = o.created_at
+          ? new Date(o.created_at).toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' })
+          : '';
+        const statusClass = o.status === 'pending' ? ' pending' : (o.status === 'cancelled' ? ' cancelled' : '');
+        return `
+          <div class="order-card">
+            <div>
+              <h3>${esc(o.order_number)}</h3>
+              <div class="meta">${esc(date)} &nbsp;|&nbsp; <span class="status-pill${statusClass}">${esc(o.status)}</span></div>
+              <p class="items-line">${esc(names)}</p>
+            </div>
+            <div class="right">
+              <b>${esc(money(o.total, o.currency))}</b>
+              <a class="btn alt" href="#/order/${encodeURIComponent(o.order_number)}">View order</a>
+              ${o.can_cancel ? `<button class="btn alt cancel-order-btn" type="button" data-order="${esc(o.order_number)}">Cancel order</button>` : ''}
+            </div>
+          </div>`;
+      }).join('');
+
+      appEl.innerHTML = `
+        <div class="orders-head">
+          <div>
+            <div class="crumb" style="margin-bottom:4px"><a href="#/">Home</a> / My orders</div>
+            <h1>My orders</h1>
+            <p class="muted" style="margin:4px 0 0">Signed in as ${esc(state.user?.name || '')} (${esc(state.user?.email || '')})</p>
+          </div>
+          <button class="btn alt" type="button" id="logout-btn">Log out</button>
+        </div>
+        ${orders.length
+          ? cards
+          : '<div class="empty"><h2 style="font-size:20px;margin-bottom:6px">No orders yet</h2><p>Your orders will show here after checkout.</p><a class="btn" href="#/products">Browse products</a></div>'}`;
+      document.title = 'My orders - CasaLuxe';
+
+      appEl.querySelectorAll('.cancel-order-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          if (!confirm('Cancel this order? The items go back in stock.')) return;
+          btn.disabled = true;
+          try {
+            await api(`/api/orders/${encodeURIComponent(btn.dataset.order)}/cancel`, { method: 'POST' });
+            toast('Order cancelled');
+            renderOrders();
+          } catch (err) {
+            toast(err.message);
+            btn.disabled = false;
+          }
+        });
+      });
+
+      document.getElementById('logout-btn').addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        try { await api('/api/auth/logout', { method: 'POST' }); } catch { /* session already ended */ }
+        clearAuth();
+        toast('You are logged out');
+        location.hash = '#/';
+      });
+    }
+
+    async function renderStaffOrders() {
+      detailState = null;
+      const notice = (title, text, action) => {
+        appEl.innerHTML = `
+          <div class="empty" style="max-width:620px;margin:40px auto">
+            <h1 style="font-size:24px">${esc(title)}</h1>
+            <p>${esc(text)}</p>
+            ${action}
+          </div>`;
+        document.title = 'Staff orders - CasaLuxe';
+      };
+
+      if (!state.token) {
+        notice('Staff login', 'Log in with a staff account to see all orders.', '<a class="btn" href="#/login">Log in</a>');
+        return;
+      }
+
+      let orders;
+      try {
+        ({ orders } = await api('/api/staff/orders'));
+      } catch (err) {
+        if (err.status === 401) {
+          notice('Staff login', 'Your session has ended. Log in again to see all orders.', '<a class="btn" href="#/login">Log in</a>');
+          return;
+        }
+        if (err.status === 403) {
+          notice('Staff only', 'This page is for staff accounts.', '<a class="btn" href="#/orders">My orders</a>');
+          return;
+        }
+        throw err;
+      }
+
+      const actionsFor = (o) => {
+        const buttons = [];
+        if (o.status === 'pending') buttons.push(['confirmed', 'Confirm', 'btn']);
+        if (o.status === 'confirmed') buttons.push(['shipped', 'Ship', 'btn']);
+        if (o.status === 'shipped') buttons.push(['delivered', 'Deliver', 'btn']);
+        if (o.can_cancel) buttons.push(['cancelled', 'Cancel', 'btn alt']);
+        return buttons.map(([status, label, cls]) =>
+          `<button class="${cls}" type="button" data-staff-order="${esc(o.order_number)}" data-status="${status}">${label}</button>`).join('');
+      };
+
+      const cards = orders.map((o) => {
+        const names = o.items.map((i) => `${i.name}${i.quantity > 1 ? ` x ${i.quantity}` : ''}`).join(', ');
+        const date = o.created_at
+          ? new Date(o.created_at).toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' })
+          : '';
+        const statusClass = o.status === 'pending' ? ' pending' : (o.status === 'cancelled' ? ' cancelled' : (o.status === 'shipped' ? ' shipped' : ''));
+        return `
+          <div class="order-card" data-order-card="${esc(o.order_number)}">
+            <div>
+              <h3>${esc(o.order_number)} <span class="status-pill${statusClass}">${esc(o.status)}</span></h3>
+              <div class="meta">${esc(date)} &nbsp;|&nbsp; ${esc(o.customer.name)} (${esc(o.customer.email)})</div>
+              <p class="items-line">${esc(names)}</p>
+            </div>
+            <div class="right">
+              <b>${esc(money(o.total, o.currency))}</b>
+              <div class="staff-actions">${actionsFor(o)}</div>
+            </div>
+          </div>`;
+      }).join('');
+
+      appEl.innerHTML = `
+        <div class="orders-head">
+          <div>
+            <div class="crumb" style="margin-bottom:4px"><a href="#/">Home</a> / Staff orders</div>
+            <h1>Staff orders</h1>
+            <p class="muted" style="margin:4px 0 0">Signed in as ${esc(state.user?.name || '')} (${esc(state.user?.email || '')})</p>
+          </div>
+        </div>
+        ${orders.length
+          ? cards
+          : '<div class="empty"><h2 style="font-size:20px;margin-bottom:6px">No orders yet</h2><p>New orders will show here.</p></div>'}`;
+      document.title = 'Staff orders - CasaLuxe';
+
+      appEl.querySelectorAll('[data-staff-order]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const status = btn.dataset.status;
+          if (status === 'cancelled' && !confirm('Cancel this order? The items go back in stock.')) return;
+          const card = btn.closest('.order-card');
+          if (card) card.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+          try {
+            await api(`/api/orders/${encodeURIComponent(btn.dataset.staffOrder)}/status`, { method: 'PATCH', body: { status } });
+            toast(status === 'cancelled' ? 'Order cancelled' : `Order marked as ${status}`);
+            renderStaffOrders();
+          } catch (err) {
+            toast(err.message);
+            if (card) card.querySelectorAll('button').forEach((b) => { b.disabled = false; });
+          }
+        });
+      });
+    }
+
+    /* ---------------- delegated clicks ---------------- */
+    appEl.addEventListener('click', async (e) => {
+      const target = e.target.closest('[data-add],[data-variant],[data-qty],[data-remove]');
+      if (!target) return;
+
+      if (target.dataset.variant) {
+        selectVariant(Number(target.dataset.variant));
+        return;
+      }
+      if (target.dataset.add) {
+        let variantId = null;
+        let quantity = 1;
+        if (target.dataset.detail && detailState) {
+          variantId = detailState.variantId;
+          const qtyInput = document.getElementById('detail-qty');
+          quantity = Math.min(99, Math.max(1, parseInt(qtyInput?.value || '1', 10) || 1));
+        }
+        target.disabled = true;
+        await addToCart(Number(target.dataset.add), variantId, quantity);
+        target.disabled = false;
+        return;
+      }
+      if (target.dataset.qty) {
+        changeQty(Number(target.dataset.item), target.dataset.qty === 'inc' ? 1 : -1);
+        return;
+      }
+      if (target.dataset.remove) {
+        removeItem(Number(target.dataset.remove));
+      }
+    });
+
+    /* ---------------- router ---------------- */
+    async function route() {
+      const { parts, query } = parseHash();
+      hideSuggestions();
+      try {
+        if (state.token && !state.user) await initAuth();
+        await loadCategories();
+        if (parts.length === 0) {
+          await renderHome();
+        } else if (parts[0] === 'collection' && parts[1]) {
+          await renderCollection(parts[1], query);
+        } else if (parts[0] === 'category' && parts[1]) {
+          await renderListing({ category: parts[1], query });
+        } else if (parts[0] === 'search') {
+          await renderListing({ query });
+        } else if (parts[0] === 'products') {
+          await renderListing({ query });
+        } else if (parts[0] === 'product' && parts[1]) {
+          await renderProduct(parts[1]);
+        } else if (parts[0] === 'cart') {
+          await renderCart();
+        } else if (parts[0] === 'login') {
+          renderLogin();
+        } else if (parts[0] === 'register') {
+          renderRegister();
+        } else if (parts[0] === 'orders') {
+          await renderOrders();
+        } else if (parts[0] === 'order' && parts[1]) {
+          await renderOrder(parts[1]);
+        } else if (parts[0] === 'staff') {
+          await renderStaffOrders();
+        } else {
+          await renderHome();
+        }
+        const searchInput = document.getElementById('search-input');
+        if (searchInput && query.get('q')) searchInput.value = query.get('q');
+      } catch (err) {
+        appEl.innerHTML = `<div class="empty" style="max-width:620px;margin:40px auto">
+          <h1 style="font-size:24px">Something went wrong</h1>
+          <p>${esc(err.message)}</p>
+          <a class="btn" href="#/">Back to home</a>
+        </div>`;
+      }
+    }
+
+    window.addEventListener('hashchange', route);
+    route();
+  </script>
+</body>
+</html>

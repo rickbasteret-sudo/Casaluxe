@@ -1,0 +1,22 @@
+{
+  "name": "casaluxe-api",
+  "version": "1.0.0",
+  "description": "Ecommerce backend for Furniture & Home Decor with an IKEA-style storefront layout API.",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "seed": "node src/seed.js",
+    "demo": "node src/demo.js",
+    "build:worker": "node worker/build.mjs",
+    "staff": "node src/staff.js",
+    "test": "node tests/api.test.mjs"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "dependencies": {
+    "express": "^5.0.0"
+  }
+}
