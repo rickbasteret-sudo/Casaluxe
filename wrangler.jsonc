@@ -1,0 +1,21 @@
+// Cloudflare Workers config for the hosted demo.
+// Before the first deploy, create a D1 database named "casaluxe-db"
+// and put its id below in place of the zero id.
+{
+  "name": "casaluxe",
+  "main": "worker/dist/index.js",
+  "compatibility_date": "2026-12-20",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/img/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "casaluxe-db",
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ]
+}

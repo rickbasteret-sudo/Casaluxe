@@ -40,6 +40,14 @@ How the live demo is built:
 - The live demo has no register limit. The login limit (5 wrong passwords) is kept in memory per server instance.
 - Files in `public/` and `worker/` are not needed for the local backend. `npm test` still tests `src/server.js` only.
 
+Host the demo on your own Cloudflare account (optional):
+
+1. Make a free account at https://dash.cloudflare.com and run `npx wrangler login`.
+2. Run `npx wrangler d1 create casaluxe-db`. Copy the `database_id` from the output.
+3. Put that id in `wrangler.jsonc`, in place of the zero id.
+4. Run `npm run build:worker`, then `npx wrangler deploy`.
+5. Your demo is at `https://casaluxe.<your-subdomain>.workers.dev`. You can add your own domain later in the Cloudflare dashboard.
+
 Environment variables (optional):
 
 | Variable | Default | Meaning |
