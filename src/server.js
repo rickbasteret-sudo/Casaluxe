@@ -104,6 +104,16 @@ CREATE TABLE IF NOT EXISTS sessions (
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   expires_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS saved_shipping (
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  phone TEXT,
+  address TEXT NOT NULL,
+  city TEXT NOT NULL,
+  postal_code TEXT,
+  country TEXT,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 CREATE TABLE IF NOT EXISTS orders (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   order_number TEXT NOT NULL UNIQUE,
@@ -652,6 +662,21 @@ authRouter.get('/me', requireUser, asyncHandler((req, res) => {
   res.json({ user: publicUser(req.user) });
 }));
 
+// Saved shipping details for the logged-in account. One record per account.
+authRouter.get('/shipping', requireUser, asyncHandler((req, res) => {
+  const row = db.prepare('SELECT * FROM saved_shipping WHERE user_id = ?').get(req.user.id);
+  res.json({ shipping: shippingPayload(row) });
+}));
+authRouter.put('/shipping', requireUser, asyncHandler((req, res) => {
+  const shipping = validateShipping(req.body || {}, req.user.name);
+  saveShipping(req.user.id, shipping);
+  res.json({ shipping });
+}));
+authRouter.delete('/shipping', requireUser, asyncHandler((req, res) => {
+  db.prepare('DELETE FROM saved_shipping WHERE user_id = ?').run(req.user.id);
+  res.status(204).end();
+}));
+
 
 // ---------- catalog routes ----------
 const catalogRouter = express.Router();
@@ -1030,6 +1055,36 @@ function orderPayload(order) {
   };
 }
 
+function shippingPayload(row) {
+  if (!row) return null;
+  return { name: row.name, phone: row.phone, address: row.address, city: row.city, postal_code: row.postal_code, country: row.country };
+}
+
+// Shipping details without the email field. Used by the saved address and by the order save step.
+function validateShipping(input, fallbackName) {
+  const c = input || {};
+  const errors = {};
+  const name = (typeof c.name === 'string' && c.name.trim()) || fallbackName || '';
+  const address = typeof c.address === 'string' ? c.address.trim() : '';
+  const city = typeof c.city === 'string' ? c.city.trim() : '';
+  const clean = (value) => (typeof value === 'string' && value.trim() ? value.trim() : null);
+  const phone = clean(c.phone);
+  if (name.length < 2) errors.name = 'Full name is required';
+  if (address.length < 5) errors.address = 'Street address is required';
+  if (city.length < 2) errors.city = 'City is required';
+  if (phone && !/^[0-9+()\-\s.]{7,20}$/.test(phone)) errors.phone = 'Enter a valid phone number';
+  if (Object.keys(errors).length) throw httpError(422, 'Some shipping details are missing or invalid', errors);
+  return { name, phone, address, city, postal_code: clean(c.postal_code), country: clean(c.country) || 'Philippines' };
+}
+
+function saveShipping(userId, s) {
+  db.prepare(`INSERT INTO saved_shipping (user_id, name, phone, address, city, postal_code, country, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'))
+    ON CONFLICT(user_id) DO UPDATE SET name = excluded.name, phone = excluded.phone, address = excluded.address,
+      city = excluded.city, postal_code = excluded.postal_code, country = excluded.country, updated_at = datetime('now')`)
+    .run(userId, s.name, s.phone, s.address, s.city, s.postal_code, s.country);
+}
+
 function validateCustomer(input) {
   const c = input || {};
   const errors = {};
@@ -1094,6 +1149,10 @@ orderRouter.post('/', asyncHandler((req, res) => {
       productStmt.run(item.quantity, item.product_id);
     }
     db.prepare('DELETE FROM cart_items WHERE cart_id = ?').run(body.cart_id);
+    // A signed-in customer can save these shipping details for the next order.
+    if (user && body.save_shipping !== false) {
+      saveShipping(user.id, validateShipping(customer, user.name));
+    }
     db.exec('COMMIT');
   } catch (err) {
     db.exec('ROLLBACK');

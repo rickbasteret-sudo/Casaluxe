@@ -110,6 +110,9 @@ Prices are sent in major units (for example `24990` = 24,990.00) and stored as i
 | POST | `/api/auth/login` | - | `{ "email": "...", "password": "..." }` | Log in. Returns `user` and `token` |
 | POST | `/api/auth/logout` | `Authorization: Bearer <token>` | - | End the current session. Returns `204` |
 | GET | `/api/auth/me` | `Authorization: Bearer <token>` | - | The logged-in user |
+| GET | `/api/auth/shipping` | `Authorization: Bearer <token>` | - | Read the saved shipping details (`shipping` is `null` if none) |
+| PUT | `/api/auth/shipping` | `Authorization: Bearer <token>` | `{ "name": "...", "phone": "...", "address": "...", "city": "...", "postal_code": "...", "country": "..." }` | Save or replace the shipping details (`name` defaults to the account name) |
+| DELETE | `/api/auth/shipping` | `Authorization: Bearer <token>` | - | Remove the saved shipping details. Returns `204` |
 
 Notes:
 - Each account has a `role`: `customer` or `staff`. New accounts are always `customer`. Register ignores any `role` value in the body. Change the role with `npm run staff -- <email>`. The role is in the `user` object of login, register and `/api/auth/me`.
@@ -209,6 +212,8 @@ Delivery and payment:
 - The storefront checkout page has radio choices for delivery and payment. The summary updates when the delivery choice changes.
 - The order page has a **Print receipt** button. It prints a receipt with the store name, order number, date, status, delivery method, payment method, address, line items with unit prices, subtotal, shipping and total.
 - Old orders get `standard` and `cod` by a database migration.
+- Saved shipping details: each account has one record in `saved_shipping` (one row per user, linked by `user_id`). The checkout page fills the form from it when the user is logged in, and shows a "Clear saved details" link. A checked "Save these shipping details for next time" box sends `save_shipping: true`; send `save_shipping: false` to leave the saved details unchanged. The server stores the shipping details in the same transaction as the order.
+- The storefront shows a loading state (spinner and "Loading...") while a page loads, and disabled buttons with busy text while a form submits.
 
 Order statuses and moves:
 

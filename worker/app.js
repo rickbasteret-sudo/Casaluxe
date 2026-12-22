@@ -209,6 +209,16 @@ CREATE TABLE IF NOT EXISTS sessions (
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   expires_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS saved_shipping (
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  phone TEXT,
+  address TEXT NOT NULL,
+  city TEXT NOT NULL,
+  postal_code TEXT,
+  country TEXT,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 CREATE TABLE IF NOT EXISTS orders (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   order_number TEXT NOT NULL UNIQUE,
@@ -337,6 +347,9 @@ async function seedDatabase(env) {
   const customerHash = await hashPassword(DEMO_CUSTOMER.password);
   add('INSERT INTO users (id, name, email, password_hash, role) VALUES (?, ?, ?, ?, ?)', [1, DEMO_STAFF.name, DEMO_STAFF.email, staffHash, 'staff']);
   add('INSERT INTO users (id, name, email, password_hash, role) VALUES (?, ?, ?, ?, ?)', [2, DEMO_CUSTOMER.name, DEMO_CUSTOMER.email, customerHash, 'customer']);
+  add('INSERT INTO saved_shipping (user_id, name, phone, address, city, postal_code, country) VALUES (?, ?, ?, ?, ?, ?, ?)', [
+    2, DEMO_CUSTOMER.name, '09171234567', '12 Mabini St', 'Manila', '1000', 'Philippines',
+  ]);
 
   let seq = 1001;
   let orderId = 1;
@@ -781,6 +794,32 @@ async function orderItems(env, order) {
     line_total: toMoney(i.unit_price_cents * i.quantity), image_url: `/img/${i.product_slug}.svg`,
   }));
 }
+function shippingPayload(row) {
+  if (!row) return null;
+  return { name: row.name, phone: row.phone, address: row.address, city: row.city, postal_code: row.postal_code, country: row.country };
+}
+function validateShipping(input, fallbackName) {
+  const c = input || {};
+  const errors = {};
+  const name = (typeof c.name === 'string' && c.name.trim()) || fallbackName || '';
+  const address = typeof c.address === 'string' ? c.address.trim() : '';
+  const city = typeof c.city === 'string' ? c.city.trim() : '';
+  const clean = (value) => (typeof value === 'string' && value.trim() ? value.trim() : null);
+  const phone = clean(c.phone);
+  if (name.length < 2) errors.name = 'Full name is required';
+  if (address.length < 5) errors.address = 'Street address is required';
+  if (city.length < 2) errors.city = 'City is required';
+  if (phone && !/^[0-9+()\-\s.]{7,20}$/.test(phone)) errors.phone = 'Enter a valid phone number';
+  if (Object.keys(errors).length) throw httpError(422, 'Some shipping details are missing or invalid', errors);
+  return { name, phone, address, city, postal_code: clean(c.postal_code), country: clean(c.country) || 'Philippines' };
+}
+async function saveShipping(env, userId, s) {
+  await dbRun(env, `INSERT INTO saved_shipping (user_id, name, phone, address, city, postal_code, country, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'))
+    ON CONFLICT(user_id) DO UPDATE SET name = excluded.name, phone = excluded.phone, address = excluded.address,
+      city = excluded.city, postal_code = excluded.postal_code, country = excluded.country, updated_at = datetime('now')`,
+  userId, s.name, s.phone, s.address, s.city, s.postal_code, s.country);
+}
 function validateCustomer(input) {
   const c = input || {};
   const errors = {};
@@ -908,6 +947,22 @@ async function handleApi(request, env) {
   if (method === 'GET' && path === '/api/auth/me') {
     requireUser();
     return json({ user: publicUser(user) });
+  }
+  if (method === 'GET' && path === '/api/auth/shipping') {
+    requireUser();
+    const row = await dbOne(env, 'SELECT * FROM saved_shipping WHERE user_id = ?', user.id);
+    return json({ shipping: shippingPayload(row) });
+  }
+  if (method === 'PUT' && path === '/api/auth/shipping') {
+    requireUser();
+    const shipping = validateShipping(await readJson(request), user.name);
+    await saveShipping(env, user.id, shipping);
+    return json({ shipping });
+  }
+  if (method === 'DELETE' && path === '/api/auth/shipping') {
+    requireUser();
+    await dbRun(env, 'DELETE FROM saved_shipping WHERE user_id = ?', user.id);
+    return new Response(null, { status: 204 });
   }
 
   /* ---------- catalog ---------- */
@@ -1120,6 +1175,14 @@ async function handleApi(request, env) {
       statements.push(env.DB.prepare('UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?').bind(item.quantity, item.product_id, item.quantity));
     }
     statements.push(env.DB.prepare('DELETE FROM cart_items WHERE cart_id = ?').bind(body.cart_id));
+    if (user && body.save_shipping !== false) {
+      const s = validateShipping(customer, user.name);
+      statements.push(env.DB.prepare(`INSERT INTO saved_shipping (user_id, name, phone, address, city, postal_code, country, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'))
+        ON CONFLICT(user_id) DO UPDATE SET name = excluded.name, phone = excluded.phone, address = excluded.address,
+          city = excluded.city, postal_code = excluded.postal_code, country = excluded.country, updated_at = datetime('now')`)
+        .bind(user.id, s.name, s.phone, s.address, s.city, s.postal_code, s.country));
+    }
     await env.DB.batch(statements);
 
     const order = await dbOne(env, 'SELECT * FROM orders WHERE order_number = ?', orderNumber);

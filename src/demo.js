@@ -18,6 +18,9 @@ const ADDRESS = { phone: '09171234567', address: '12 Mabini St', city: 'Manila',
 const insertUser = db.prepare('INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)');
 insertUser.run(STAFF.name, STAFF.email, hashPassword(STAFF.password), STAFF.role);
 const customerId = Number(insertUser.run(CUSTOMER.name, CUSTOMER.email, hashPassword(CUSTOMER.password), CUSTOMER.role).lastInsertRowid);
+// Saved shipping details for the customer account (prefilled at checkout).
+db.prepare('INSERT INTO saved_shipping (user_id, name, phone, address, city, postal_code, country) VALUES (?, ?, ?, ?, ?, ?, ?)')
+  .run(customerId, CUSTOMER.name, ADDRESS.phone, ADDRESS.address, ADDRESS.city, ADDRESS.postal, ADDRESS.country);
 
 // One order per status. The list is oldest first, so the newest order is pending.
 // Each item is [product slug, variant position (0 = first), quantity].

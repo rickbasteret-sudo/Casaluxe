@@ -501,6 +501,11 @@
       .staff-actions { justify-content: flex-start; }
     }
 
+    /* ---------- Loading state ---------- */
+    .loading { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 64px 20px; color: var(--muted); font-size: 15px; }
+    .spinner { width: 28px; height: 28px; border: 3px solid var(--line); border-top-color: var(--brand); border-radius: 50%; animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
     /* ---------- Delivery / payment choices ---------- */
     .choice-group { border: 0; padding: 0; margin: 14px 0 2px; }
     .choice-group legend { font-weight: 700; font-size: 14px; padding: 0; margin-bottom: 6px; }
@@ -511,6 +516,10 @@
     .choice-desc { font-size: 12px; color: var(--muted); }
     .choice-fee { font-weight: 600; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .demo-note { font-size: 12px; color: var(--muted); margin: 2px 0 0; }
+    .saved-note { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
+    .saved-note .link-btn { font-size: 12px; margin-left: 4px; }
+    .save-shipping { display: flex; align-items: center; gap: 8px; font-size: 14px; margin: 14px 0 0; cursor: pointer; }
+    .save-shipping input { accent-color: var(--brand); cursor: pointer; }
     .summary-row span { font-variant-numeric: tabular-nums; }
 
     /* ---------- Printable receipt ---------- */
@@ -903,6 +912,7 @@
           <span>${esc(c.name)}</span>
         </a>`).join('');
 
+      // Views below render into the main area. The loading state is set in route().
       const cta = `#${data.hero.cta_link}`;
       const secondary = `#${data.hero.secondary_link}`;
 
@@ -1201,6 +1211,12 @@
     async function renderCart() {
       detailState = null;
       const cart = await refreshCart();
+      // Saved shipping details for the signed-in account, used to fill the form.
+      let savedShipping = null;
+      if (state.user) {
+        try { ({ shipping: savedShipping } = await api('/api/auth/shipping')); } catch { savedShipping = null; }
+      }
+      const prefill = savedShipping || {};
 
       if (!cart || cart.items.length === 0) {
         appEl.innerHTML = `
@@ -1285,18 +1301,22 @@
               </fieldset>
               <h2 style="font-size:17px;margin:18px 0 12px">Delivery details</h2>
               ${state.user
-                ? `<div class="login-note">Ordering as <b>${esc(state.user.name)}</b> (${esc(state.user.email)}). This order will be saved to your account.</div>`
+                ? `<div class="login-note">Ordering as <b>${esc(state.user.name)}</b> (${esc(state.user.email)}). This order will be saved to your account.</div>
+                  ${savedShipping ? '<div class="saved-note">Your saved shipping details are filled in. <button type="button" class="link-btn" id="clear-saved-shipping">Clear saved details</button></div>' : ''}`
                 : '<div class="login-note"><a href="#/login">Log in</a> to save this order to your account. Or check out as a guest.</div>'}
               <div class="form-error" id="checkout-error"></div>
               <div class="form-grid">
-                <div class="field full"><label for="c-name">Full name</label><input id="c-name" name="name" value="${esc(state.user?.name || '')}" required autocomplete="name"></div>
+                <div class="field full"><label for="c-name">Full name</label><input id="c-name" name="name" value="${esc(prefill.name || state.user?.name || '')}" required autocomplete="name"></div>
                 <div class="field"><label for="c-email">Email</label><input id="c-email" name="email" type="email" value="${esc(state.user?.email || '')}" required autocomplete="email"></div>
-                <div class="field"><label for="c-phone">Phone</label><input id="c-phone" name="phone" autocomplete="tel"></div>
-                <div class="field full"><label for="c-address">Street address</label><input id="c-address" name="address" required autocomplete="street-address"></div>
-                <div class="field"><label for="c-city">City</label><input id="c-city" name="city" required autocomplete="address-level2"></div>
-                <div class="field"><label for="c-postal">Postal code</label><input id="c-postal" name="postal_code" autocomplete="postal-code"></div>
-                <div class="field full"><label for="c-country">Country</label><input id="c-country" name="country" value="Philippines"></div>
+                <div class="field"><label for="c-phone">Phone</label><input id="c-phone" name="phone" value="${esc(prefill.phone || '')}" autocomplete="tel"></div>
+                <div class="field full"><label for="c-address">Street address</label><input id="c-address" name="address" value="${esc(prefill.address || '')}" required autocomplete="street-address"></div>
+                <div class="field"><label for="c-city">City</label><input id="c-city" name="city" value="${esc(prefill.city || '')}" required autocomplete="address-level2"></div>
+                <div class="field"><label for="c-postal">Postal code</label><input id="c-postal" name="postal_code" value="${esc(prefill.postal_code || '')}" autocomplete="postal-code"></div>
+                <div class="field full"><label for="c-country">Country</label><input id="c-country" name="country" value="${esc(prefill.country || 'Philippines')}"></div>
               </div>
+              ${state.user
+                ? `<label class="save-shipping"><input type="checkbox" name="save_shipping" checked> Save these shipping details for next time</label>`
+                : ''}
               <button class="btn" type="submit" id="place-order">Place order</button>
             </form>
           </div>
@@ -1322,6 +1342,21 @@
         });
       });
 
+      const clearSavedBtn = document.getElementById('clear-saved-shipping');
+      if (clearSavedBtn) clearSavedBtn.addEventListener('click', async () => {
+        clearSavedBtn.disabled = true;
+        try {
+          await api('/api/auth/shipping', { method: 'DELETE' });
+          savedShipping = null;
+          const note = clearSavedBtn.closest('.saved-note');
+          if (note) note.remove();
+          toast('Saved shipping details removed');
+        } catch (err) {
+          toast(err.message, true);
+          clearSavedBtn.disabled = false;
+        }
+      });
+
       document.getElementById('checkout-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const errorEl = document.getElementById('checkout-error');
@@ -1344,6 +1379,7 @@
               cart_id: state.cartId,
               delivery_method: raw.delivery_method,
               payment_method: raw.payment_method,
+              save_shipping: state.user ? raw.save_shipping === 'on' : undefined,
               customer,
             },
           });
@@ -1800,6 +1836,7 @@
     async function route() {
       const { parts, query } = parseHash();
       hideSuggestions();
+      appEl.innerHTML = '<div class="loading" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span><span>Loading...</span></div>';
       try {
         if (state.token && !state.user) await initAuth();
         await loadCategories();

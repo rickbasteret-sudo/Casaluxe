@@ -416,6 +416,28 @@ try {
   r = await req('POST', '/api/auth/logout');
   check(r.status === 401, 'logout without token returns 401');
 
+  /* ---------------- saved shipping details ---------------- */
+  group('Saved shipping');
+
+  r = await get('/api/auth/shipping');
+  check(r.status === 401, 'saved shipping without token returns 401');
+  r = await get('/api/auth/shipping', tokenA);
+  check(r.status === 200 && r.data.shipping === null, 'new account has no saved shipping');
+  r = await req('PUT', '/api/auth/shipping', { phone: '09171234567', address: '12 Mabini St', city: 'Manila', postal_code: '1000' }, tokenA);
+  check(r.status === 200 && r.data.shipping.name === 'Juan Cruz' && r.data.shipping.address === '12 Mabini St' && r.data.shipping.country === 'Philippines', 'save shipping details', r.data);
+  r = await req('PUT', '/api/auth/shipping', { address: 'x', city: '', phone: 'abc' }, tokenA);
+  check(r.status === 422 && r.data.error.details.address && r.data.error.details.city && r.data.error.details.phone, 'saved shipping validation returns 422', r.data);
+  r = await get('/api/auth/shipping', tokenA);
+  check(r.status === 200 && r.data.shipping.address === '12 Mabini St', 'read saved shipping');
+  r = await req('PUT', '/api/auth/shipping', { name: 'Maria Santos', address: '99 New St', city: 'Quezon City' }, tokenB);
+  check(r.status === 200 && r.data.shipping.address === '99 New St', 'second account saves own shipping');
+  r = await get('/api/auth/shipping', tokenA);
+  check(r.data.shipping.address === '12 Mabini St', 'one account cannot see the shipping of another');
+  r = await req('DELETE', '/api/auth/shipping', undefined, tokenB);
+  check(r.status === 204, 'delete saved shipping returns 204');
+  r = await get('/api/auth/shipping', tokenB);
+  check(r.status === 200 && r.data.shipping === null, 'deleted shipping is gone');
+
   /* ---------------- orders linked to accounts ---------------- */
   group('Orders and accounts');
 
@@ -434,6 +456,8 @@ try {
   r = await req('POST', '/api/orders', { cart_id: cartB, customer: { name: 'Maria Santos', email: 'maria@example.com', address: '9 Osmena Blvd', city: 'Davao' } }, tokenB);
   check(r.status === 201 && r.data.order.user_id === userB.id, 'order is linked to user B');
   const orderB = r.data.order.order_number;
+  r = await get('/api/auth/shipping', tokenB);
+  check(r.status === 200 && r.data.shipping && r.data.shipping.address === '9 Osmena Blvd' && r.data.shipping.city === 'Davao' && r.data.shipping.name === 'Maria Santos', 'signed-in order saves the shipping details', r.data);
 
   r = await req('POST', '/api/carts');
   const cartX = r.data.id;
