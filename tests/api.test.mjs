@@ -271,12 +271,23 @@ try {
   r = await get('/api/carts/no-such-cart');
   check(r.status === 404, 'unknown cart returns 404');
 
+  r = await get(`/api/carts/${cartId}?delivery=express`);
+  check(r.status === 200 && r.data.shipping === 599 && r.data.total === 50579 && r.data.delivery_method === 'express' && r.data.delivery_options.length === 3, 'cart delivery options and express fee', r.data);
+  r = await get(`/api/carts/${cartId}?delivery=pickup`);
+  check(r.status === 200 && r.data.shipping === 0 && r.data.total === 49980, 'pickup has no shipping fee', r.data);
+  r = await get(`/api/carts/${cartId}?delivery=drone`);
+  check(r.status === 400, 'unknown delivery method returns 400');
+
   /* ---------------- orders ---------------- */
   group('Orders');
 
   const juan = { name: 'Juan Cruz', email: 'juan@example.com', phone: '09171234567', address: '12 Mabini St', city: 'Manila', postal_code: '1000', country: 'Philippines' };
   r = await req('POST', '/api/orders', { cart_id: cartId, customer: { name: 'Juan Cruz', email: 'bad-email', address: '12 Mabini St', city: 'Manila' } });
   check(r.status === 422 && r.data.error.details.email, 'order with bad email returns 422');
+  r = await req('POST', '/api/orders', { cart_id: cartId, customer: juan, delivery_method: 'drone' });
+  check(r.status === 422 && r.data.error.details.delivery_method, 'order with bad delivery method returns 422');
+  r = await req('POST', '/api/orders', { cart_id: cartId, customer: juan, payment_method: 'bitcoin' });
+  check(r.status === 422 && r.data.error.details.payment_method, 'order with bad payment method returns 422');
 
   r = await req('POST', '/api/orders', { cart_id: cartId, customer: juan });
   check(r.status === 201 && /^HH-\d{6}-\d{4}$/.test(r.data.order.order_number), 'place guest order');
@@ -286,6 +297,7 @@ try {
     'order totals and items are correct'
   );
   check(guestOrder.user_id === null, 'guest order has no user');
+  check(guestOrder.delivery_method === 'standard' && guestOrder.payment_method === 'cod', 'order defaults to standard delivery and cash on delivery');
 
   r = await get(`/api/orders/${guestOrder.order_number}`);
   check(r.status === 200 && r.data.order.customer.city === 'Manila', 'read guest order by number');
@@ -311,6 +323,20 @@ try {
   check(r.status === 400, 'invalid JSON returns 400');
   r = await get('/api/nope');
   check(r.status === 404, 'unknown API route returns 404 JSON');
+
+  r = await req('POST', '/api/carts');
+  const expressCartId = r.data.id;
+  r = await req('POST', `/api/carts/${expressCartId}/items`, { product_id: cushion.id, variant_id: cushion.variants[0].id, quantity: 1 });
+  r = await req('POST', '/api/orders', { cart_id: expressCartId, customer: juan, delivery_method: 'express', payment_method: 'card' });
+  check(
+    r.status === 201 && r.data.order.delivery_method === 'express' && r.data.order.delivery_method_label === 'Express delivery'
+      && r.data.order.payment_method === 'card' && r.data.order.payment_method_label === 'Credit or debit card',
+    'order stores delivery and payment method'
+  );
+  const expressOrder = r.data.order;
+  check(expressOrder.subtotal === 590 && expressOrder.shipping === 599 && expressOrder.total === 1189, 'express fee is added to the total', expressOrder);
+  r = await req('POST', `/api/orders/${expressOrder.order_number}/cancel`, { email: juan.email });
+  check(r.status === 200 && r.data.order.status === 'cancelled', 'express order can be cancelled');
 
   // Selling all units of one option must not mark the product out of stock while another option has stock.
   r = await get('/api/products/halden-corner-sectional');

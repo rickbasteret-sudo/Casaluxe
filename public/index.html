@@ -500,6 +500,34 @@
       .order-card .right { align-items: flex-start; text-align: left; }
       .staff-actions { justify-content: flex-start; }
     }
+
+    /* ---------- Delivery / payment choices ---------- */
+    .choice-group { border: 0; padding: 0; margin: 14px 0 2px; }
+    .choice-group legend { font-weight: 700; font-size: 14px; padding: 0; margin-bottom: 6px; }
+    .choice { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; cursor: pointer; }
+    .choice input { margin-top: 3px; accent-color: var(--brand); cursor: pointer; }
+    .choice-main { flex: 1; display: flex; flex-direction: column; }
+    .choice-name { font-weight: 600; font-size: 14px; }
+    .choice-desc { font-size: 12px; color: var(--muted); }
+    .choice-fee { font-weight: 600; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .demo-note { font-size: 12px; color: var(--muted); margin: 2px 0 0; }
+    .summary-row span { font-variant-numeric: tabular-nums; }
+
+    /* ---------- Printable receipt ---------- */
+    #receipt { display: none; }
+    @media print {
+      body * { visibility: hidden; }
+      #receipt, #receipt * { visibility: visible; }
+      #receipt { display: block; position: absolute; left: 0; top: 0; width: 100%; padding: 0 12px; color: #000; background: #fff; }
+      #receipt h1 { margin: 0 0 4px; font-size: 24px; }
+      #receipt p { margin: 4px 0; font-size: 13px; }
+      .receipt-table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13px; }
+      .receipt-table th, .receipt-table td { border-bottom: 1px solid #bbb; padding: 6px 4px; text-align: left; }
+      .receipt-table th:nth-child(n+2), .receipt-table td:nth-child(n+2) { text-align: right; }
+      .receipt-totals { width: 60%; margin-left: auto; }
+      .receipt-totals div { display: flex; justify-content: space-between; font-size: 13px; padding: 2px 0; }
+      .receipt-totals .grand { font-weight: 700; border-top: 1px solid #000; margin-top: 4px; padding-top: 4px; }
+    }
   </style>
 </head>
 <body>
@@ -539,6 +567,7 @@
       cart: null,
       token: localStorage.getItem('hh_token') || null,
       user: null,
+      delivery: ['standard', 'express', 'pickup'].includes(localStorage.getItem('hh_delivery')) ? localStorage.getItem('hh_delivery') : 'standard',
     };
     let detailState = null; // { product, variantId } for the product page
     let toastTimer = null;
@@ -741,10 +770,12 @@
     });
 
     /* ---------------- cart actions ---------------- */
+    const cartQuery = () => `?delivery=${encodeURIComponent(state.delivery || 'standard')}`;
+
     async function refreshCart() {
       if (!state.cartId) { state.cart = null; setCartCount(); return null; }
       try {
-        state.cart = await api(`/api/carts/${state.cartId}`);
+        state.cart = await api(`/api/carts/${state.cartId}${cartQuery()}`);
       } catch (err) {
         if (err.status === 404) {
           state.cartId = null;
@@ -759,7 +790,7 @@
     async function ensureCart() {
       if (state.cartId) {
         try {
-          await api(`/api/carts/${state.cartId}`);
+          await api(`/api/carts/${state.cartId}${cartQuery()}`);
           return state.cartId;
         } catch (err) {
           if (err.status !== 404) throw err;
@@ -776,7 +807,7 @@
         const cartId = await ensureCart();
         const body = { product_id: productId, quantity };
         if (variantId) body.variant_id = variantId;
-        state.cart = await api(`/api/carts/${cartId}/items`, { method: 'POST', body });
+        state.cart = await api(`/api/carts/${cartId}/items${cartQuery()}`, { method: 'POST', body });
         setCartCount();
         toast('Added to cart');
       } catch (err) {
@@ -788,7 +819,7 @@
     async function refreshCartBadgeOnly() {
       if (!state.cartId) return;
       try {
-        state.cart = await api(`/api/carts/${state.cartId}`);
+        state.cart = await api(`/api/carts/${state.cartId}${cartQuery()}`);
       } catch { /* ignore */ }
       setCartCount();
     }
@@ -798,7 +829,7 @@
       if (!item) return;
       const quantity = item.quantity + delta;
       try {
-        state.cart = await api(`/api/carts/${state.cartId}/items/${itemId}`, {
+        state.cart = await api(`/api/carts/${state.cartId}/items/${itemId}${cartQuery()}`, {
           method: 'PATCH',
           body: { quantity },
         });
@@ -811,7 +842,7 @@
 
     async function removeItem(itemId) {
       try {
-        state.cart = await api(`/api/carts/${state.cartId}/items/${itemId}`, { method: 'DELETE' });
+        state.cart = await api(`/api/carts/${state.cartId}/items/${itemId}${cartQuery()}`, { method: 'DELETE' });
         setCartCount();
         renderCart();
       } catch (err) {
@@ -1201,9 +1232,29 @@
           </div>
         </div>`).join('');
 
-      const freeNote = cart.shipping > 0
-        ? `<div class="free-note">Add ${esc(money(cart.free_shipping_threshold - cart.subtotal, cart.currency))} more to get free shipping.</div>`
-        : '<div class="free-note">You get free shipping on this order.</div>';
+      const noteFor = (c) => {
+        if (c.delivery_method === 'express') return 'Express delivery: 1-2 business days. The fee is shown above.';
+        if (c.delivery_method === 'pickup') return 'Store pickup: no shipping fee.';
+        return c.shipping > 0
+          ? `Add ${money(c.free_shipping_threshold - c.subtotal, c.currency)} more to get free shipping.`
+          : 'You get free shipping on this order.';
+      };
+      const deliveryOptionsHtml = (cart.delivery_options || []).map((o) => `
+        <label class="choice">
+          <input type="radio" name="delivery_method" value="${esc(o.id)}" ${cart.delivery_method === o.id ? 'checked' : ''}>
+          <span class="choice-main"><span class="choice-name">${esc(o.label)}</span><span class="choice-desc">${esc(o.note)}</span></span>
+          <span class="choice-fee">${o.fee === 0 ? 'Free' : esc(money(o.fee, cart.currency))}</span>
+        </label>`).join('');
+      const paymentOptions = [
+        ['cod', 'Cash on delivery', 'Pay in cash when your order arrives.'],
+        ['card', 'Credit or debit card', 'Demo payment. No real card is charged.'],
+        ['gcash', 'GCash', 'Demo payment. No real money is sent.'],
+      ];
+      const paymentOptionsHtml = paymentOptions.map(([id, label, desc]) => `
+        <label class="choice">
+          <input type="radio" name="payment_method" value="${id}" ${id === 'cod' ? 'checked' : ''}>
+          <span class="choice-main"><span class="choice-name">${label}</span><span class="choice-desc">${desc}</span></span>
+        </label>`).join('');
 
       appEl.innerHTML = `
         <div class="crumb"><a href="#/">Home</a> / Cart</div>
@@ -1217,13 +1268,22 @@
 
           <div class="panel">
             <h2>Order summary</h2>
-            <div class="summary-row"><span>Subtotal</span><span>${esc(money(cart.subtotal, cart.currency))}</span></div>
-            <div class="summary-row"><span>Shipping</span><span>${cart.shipping === 0 ? 'Free' : esc(money(cart.shipping, cart.currency))}</span></div>
-            ${freeNote}
-            <div class="summary-row total"><span>Total</span><span>${esc(money(cart.total, cart.currency))}</span></div>
+            <div class="summary-row"><span>Subtotal</span><span id="sum-subtotal">${esc(money(cart.subtotal, cart.currency))}</span></div>
+            <div class="summary-row"><span>Shipping</span><span id="sum-shipping">${cart.shipping === 0 ? 'Free' : esc(money(cart.shipping, cart.currency))}</span></div>
+            <div class="free-note" id="free-note">${esc(noteFor(cart))}</div>
+            <div class="summary-row total"><span>Total</span><span id="sum-total">${esc(money(cart.total, cart.currency))}</span></div>
 
             <form class="checkout-form" id="checkout-form">
-              <h2 style="font-size:17px;margin-bottom:12px">Delivery details</h2>
+              <fieldset class="choice-group">
+                <legend>Delivery method</legend>
+                ${deliveryOptionsHtml}
+              </fieldset>
+              <fieldset class="choice-group">
+                <legend>Payment method</legend>
+                ${paymentOptionsHtml}
+                <p class="demo-note">Demo store only. No real payment is taken.</p>
+              </fieldset>
+              <h2 style="font-size:17px;margin:18px 0 12px">Delivery details</h2>
               ${state.user
                 ? `<div class="login-note">Ordering as <b>${esc(state.user.name)}</b> (${esc(state.user.email)}). This order will be saved to your account.</div>`
                 : '<div class="login-note"><a href="#/login">Log in</a> to save this order to your account. Or check out as a guest.</div>'}
@@ -1244,6 +1304,24 @@
 
       document.title = 'Cart - CasaLuxe';
 
+      document.querySelectorAll('input[name="delivery_method"]').forEach((input) => {
+        input.addEventListener('change', async () => {
+          if (!input.checked) return;
+          state.delivery = input.value;
+          localStorage.setItem('hh_delivery', state.delivery);
+          try {
+            const updated = await refreshCart();
+            if (!updated) return;
+            document.getElementById('sum-subtotal').textContent = money(updated.subtotal, updated.currency);
+            document.getElementById('sum-shipping').textContent = updated.shipping === 0 ? 'Free' : money(updated.shipping, updated.currency);
+            document.getElementById('sum-total').textContent = money(updated.total, updated.currency);
+            document.getElementById('free-note').textContent = noteFor(updated);
+          } catch (err) {
+            toast(err.message, true);
+          }
+        });
+      });
+
       document.getElementById('checkout-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const errorEl = document.getElementById('checkout-error');
@@ -1252,13 +1330,22 @@
         errorEl.textContent = '';
 
         const form = new FormData(e.target);
-        const customer = Object.fromEntries(form.entries());
+        const raw = Object.fromEntries(form.entries());
+        const customer = {
+          name: raw.name, email: raw.email, phone: raw.phone,
+          address: raw.address, city: raw.city, postal_code: raw.postal_code, country: raw.country,
+        };
         btn.disabled = true;
         btn.textContent = 'Placing order...';
         try {
           const result = await api('/api/orders', {
             method: 'POST',
-            body: { cart_id: state.cartId, customer },
+            body: {
+              cart_id: state.cartId,
+              delivery_method: raw.delivery_method,
+              payment_method: raw.payment_method,
+              customer,
+            },
           });
           state.cartId = null;
           state.cart = null;
@@ -1297,6 +1384,36 @@
       }
 
       const o = order;
+      const deliveryLabel = o.delivery_method_label || 'Standard delivery';
+      const paymentLabel = o.payment_method_label || 'Cash on delivery';
+      const isPickup = o.delivery_method === 'pickup';
+      const isSimulated = o.payment_method && o.payment_method !== 'cod';
+      const orderDate = o.created_at
+        ? new Date(o.created_at).toLocaleString('en-PH', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+        : '';
+      const receiptHtml = `
+        <div id="receipt">
+          <h1>CasaLuxe</h1>
+          <p>Furniture &amp; Home Decor - Order receipt</p>
+          <p><b>Order number:</b> ${esc(o.order_number)} &nbsp;&nbsp; <b>Date:</b> ${esc(orderDate)}</p>
+          <p><b>Status:</b> ${esc(o.status)} &nbsp;&nbsp; <b>Payment:</b> ${esc(paymentLabel)}${isSimulated ? ' (demo payment accepted)' : ''}</p>
+          <p><b>Customer:</b> ${esc(o.customer.name)} - ${esc(o.customer.email)}${o.customer.phone ? ` - ${esc(o.customer.phone)}` : ''}</p>
+          <p><b>Delivery:</b> ${esc(deliveryLabel)}${isPickup
+            ? ' - pick up at the CasaLuxe store'
+            : ` - ${esc(o.customer.address)}, ${esc(o.customer.city)}${o.customer.postal_code ? ` ${esc(o.customer.postal_code)}` : ''} ${esc(o.customer.country || '')}`}</p>
+          <table class="receipt-table">
+            <thead><tr><th>Item</th><th>Qty</th><th>Unit price</th><th>Amount</th></tr></thead>
+            <tbody>
+              ${o.items.map((i) => `<tr><td>${esc(i.name)}${i.variant_label ? ` (${esc(i.variant_label)})` : ''}</td><td>${i.quantity}</td><td>${esc(money(i.unit_price, o.currency))}</td><td>${esc(money(i.line_total, o.currency))}</td></tr>`).join('')}
+            </tbody>
+          </table>
+          <div class="receipt-totals">
+            <div><span>Subtotal</span><span>${esc(money(o.subtotal, o.currency))}</span></div>
+            <div><span>Shipping</span><span>${o.shipping === 0 ? 'Free' : esc(money(o.shipping, o.currency))}</span></div>
+            <div class="grand"><span>Total</span><span>${esc(money(o.total, o.currency))}</span></div>
+          </div>
+          <p>Thank you for shopping at CasaLuxe.</p>
+        </div>`;
       appEl.innerHTML = `
         <div class="confirm">
           <div class="panel">
@@ -1304,7 +1421,10 @@
             <h1>Thank you, ${esc(o.customer.name.split(' ')[0])}!</h1>
             <p class="muted">Your order has been received. A copy of the details is shown below.</p>
             <p class="order-no">Order number: <b>${esc(o.order_number)}</b> &nbsp;|&nbsp; Status: <b>${esc(o.status)}</b></p>
-            ${o.can_cancel ? '<div style="margin-top:12px"><button class="btn alt" type="button" id="cancel-order-btn">Cancel order</button></div>' : ''}
+            <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn alt" type="button" id="print-receipt">Print receipt</button>
+              ${o.can_cancel ? '<button class="btn alt" type="button" id="cancel-order-btn">Cancel order</button>' : ''}
+            </div>
           </div>
 
           <div class="panel">
@@ -1320,17 +1440,22 @@
           </div>
 
           <div class="panel">
-            <h2>Delivery address</h2>
+            <h2>Delivery &amp; payment</h2>
+            <p style="margin:0 0 8px"><b>Delivery method:</b> ${esc(deliveryLabel)}${o.shipping === 0 ? ' (free)' : ` (${esc(money(o.shipping, o.currency))})`}</p>
+            <p style="margin:0 0 8px"><b>Payment method:</b> ${esc(paymentLabel)}${isSimulated ? ' - demo payment simulated and accepted. No real charge was made.' : ''}</p>
+            <h3 style="font-size:15px;margin:12px 0 6px">${isPickup ? 'Pickup contact' : 'Delivery address'}</h3>
             <p style="margin:0">${esc(o.customer.name)}<br>
-              ${esc(o.customer.address)}<br>
-              ${esc(o.customer.city)}${o.customer.postal_code ? `, ${esc(o.customer.postal_code)}` : ''}<br>
-              ${esc(o.customer.country || '')}<br>
+              ${isPickup ? '' : `${esc(o.customer.address)}<br>\n              ${esc(o.customer.city)}${o.customer.postal_code ? `, ${esc(o.customer.postal_code)}` : ''}<br>\n              ${esc(o.customer.country || '')}<br>`}
               <span class="muted">${esc(o.customer.email)}${o.customer.phone ? ` - ${esc(o.customer.phone)}` : ''}</span>
             </p>
             <div style="margin-top:16px"><a class="btn" href="#/products">Continue shopping</a></div>
           </div>
-        </div>`;
+        </div>
+        ${receiptHtml}`;
       document.title = `Order ${o.order_number} - CasaLuxe`;
+
+      const printBtn = document.getElementById('print-receipt');
+      if (printBtn) printBtn.addEventListener('click', () => window.print());
 
       const cancelBtn = document.getElementById('cancel-order-btn');
       if (cancelBtn) cancelBtn.addEventListener('click', async () => {

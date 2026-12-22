@@ -7,6 +7,17 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const SESSION_DAYS = 30;
 const SHIPPING_FLAT_CENTS = 29900;
 const FREE_SHIPPING_OVER_CENTS = 499900;
+const EXPRESS_FEE_CENTS = 59900;
+const DELIVERY_METHODS = {
+  standard: { label: 'Standard delivery', note: '3-5 business days' },
+  express: { label: 'Express delivery', note: '1-2 business days' },
+  pickup: { label: 'Store pickup', note: 'Pick up at the store, ready today' },
+};
+const PAYMENT_METHODS = {
+  cod: { label: 'Cash on delivery', note: 'Pay in cash when the order arrives' },
+  card: { label: 'Credit or debit card', note: 'Demo payment. No real card is charged' },
+  gcash: { label: 'GCash', note: 'Demo payment. No real money is sent' },
+};
 const ORDER_STATUSES = ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled'];
 const NEXT_STATUSES = {
   pending: ['confirmed', 'cancelled'],
@@ -58,9 +69,36 @@ async function readJson(request) {
     throw httpError(400, 'Request body must be valid JSON');
   }
 }
-function shippingFor(subtotalCents) {
+function shippingFor(subtotalCents, method = 'standard') {
   if (subtotalCents <= 0) return 0;
+  if (method === 'pickup') return 0;
+  if (method === 'express') return EXPRESS_FEE_CENTS;
   return subtotalCents >= FREE_SHIPPING_OVER_CENTS ? 0 : SHIPPING_FLAT_CENTS;
+}
+function deliveryMethodOf(value) {
+  if (value === undefined || value === null || value === '') return 'standard';
+  const key = typeof value === 'string' ? value.trim().toLowerCase() : '';
+  if (!DELIVERY_METHODS[key]) {
+    throw httpError(422, 'Some order details are missing or invalid', {
+      delivery_method: `delivery_method must be one of: ${Object.keys(DELIVERY_METHODS).join(', ')}`,
+    });
+  }
+  return key;
+}
+function paymentMethodOf(value) {
+  if (value === undefined || value === null || value === '') return 'cod';
+  const key = typeof value === 'string' ? value.trim().toLowerCase() : '';
+  if (!PAYMENT_METHODS[key]) {
+    throw httpError(422, 'Some order details are missing or invalid', {
+      payment_method: `payment_method must be one of: ${Object.keys(PAYMENT_METHODS).join(', ')}`,
+    });
+  }
+  return key;
+}
+function deliveryOptions(subtotalCents) {
+  return Object.entries(DELIVERY_METHODS).map(([id, m]) => ({
+    id, label: m.label, note: m.note, fee: toMoney(shippingFor(subtotalCents, id)),
+  }));
 }
 function escapeXml(value) {
   return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -182,6 +220,8 @@ CREATE TABLE IF NOT EXISTS orders (
   city TEXT NOT NULL,
   postal_code TEXT,
   country TEXT,
+  delivery_method TEXT NOT NULL DEFAULT 'standard',
+  payment_method TEXT NOT NULL DEFAULT 'cod',
   subtotal_cents INTEGER NOT NULL,
   shipping_cents INTEGER NOT NULL,
   total_cents INTEGER NOT NULL,
@@ -338,6 +378,14 @@ function ensureReady(env) {
 
 async function initDatabase(env) {
   await runStatements(env, SCHEMA_STATEMENTS.map((sql) => [sql, []]));
+  // Add columns that older databases do not have yet.
+  const orderCols = await dbAll(env, 'PRAGMA table_info(orders)');
+  if (!orderCols.some((c) => c.name === 'delivery_method')) {
+    await dbRun(env, "ALTER TABLE orders ADD COLUMN delivery_method TEXT NOT NULL DEFAULT 'standard'");
+  }
+  if (!orderCols.some((c) => c.name === 'payment_method')) {
+    await dbRun(env, "ALTER TABLE orders ADD COLUMN payment_method TEXT NOT NULL DEFAULT 'cod'");
+  }
   const marker = await dbOne(env, "SELECT value FROM app_meta WHERE key = 'seeded'");
   if (marker) return;
   const claimed = await dbRun(env, "INSERT OR IGNORE INTO app_meta (key, value) VALUES ('seeded', '1')");
@@ -678,7 +726,7 @@ async function homePayload(env) {
 }
 
 /* ---------------- cart ---------------- */
-async function buildCart(env, cartId) {
+async function buildCart(env, cartId, deliveryMethod = 'standard') {
   const cart = await dbOne(env, 'SELECT * FROM carts WHERE id = ?', cartId);
   if (!cart) throw httpError(404, 'Cart not found');
   const rows = await dbAll(env, `SELECT ci.id, ci.product_id, ci.variant_id, ci.quantity,
@@ -696,13 +744,17 @@ async function buildCart(env, cartId) {
     available_stock: r.variant_stock, in_stock: r.variant_stock >= r.quantity,
   }));
   const subtotalCents = rows.reduce((sum, r) => sum + r.unit_price_cents * r.quantity, 0);
-  const shippingCents = shippingFor(subtotalCents);
+  const method = deliveryMethod || 'standard';
+  if (!DELIVERY_METHODS[method]) throw httpError(400, `delivery must be one of: ${Object.keys(DELIVERY_METHODS).join(', ')}`);
+  const shippingCents = shippingFor(subtotalCents, method);
   return {
     id: cart.id, items,
     item_count: items.reduce((sum, i) => sum + i.quantity, 0),
     subtotal: toMoney(subtotalCents), shipping: toMoney(shippingCents),
     total: toMoney(subtotalCents + shippingCents), currency: CURRENCY,
     free_shipping_threshold: toMoney(FREE_SHIPPING_OVER_CENTS),
+    delivery_method: method, delivery_label: DELIVERY_METHODS[method].label,
+    delivery_options: deliveryOptions(subtotalCents),
   };
 }
 
@@ -713,6 +765,10 @@ function orderPayload(env, order) {
     can_cancel: order.status === 'pending' || order.status === 'confirmed',
     created_at: isoDate(order.created_at),
     customer: { name: order.customer_name, email: order.email, phone: order.phone, address: order.address, city: order.city, postal_code: order.postal_code, country: order.country },
+    delivery_method: order.delivery_method || 'standard',
+    delivery_method_label: (DELIVERY_METHODS[order.delivery_method] || DELIVERY_METHODS.standard).label,
+    payment_method: order.payment_method || 'cod',
+    payment_method_label: (PAYMENT_METHODS[order.payment_method] || PAYMENT_METHODS.cod).label,
     items, subtotal: toMoney(order.subtotal_cents), shipping: toMoney(order.shipping_cents),
     total: toMoney(order.total_cents), currency: CURRENCY,
   }));
@@ -939,7 +995,9 @@ async function handleApi(request, env) {
   }
   match = /^\/api\/carts\/([^/]+)$/.exec(path);
   if (method === 'GET' && match) {
-    return json(await buildCart(env, decodeURIComponent(match[1])));
+    const delivery = query.delivery ? String(query.delivery).trim().toLowerCase() : 'standard';
+    if (!DELIVERY_METHODS[delivery]) throw httpError(400, `delivery must be one of: ${Object.keys(DELIVERY_METHODS).join(', ')}`);
+    return json(await buildCart(env, decodeURIComponent(match[1]), delivery));
   }
   match = /^\/api\/carts\/([^/]+)\/items$/.exec(path);
   if (method === 'POST' && match) {
@@ -975,7 +1033,8 @@ async function handleApi(request, env) {
       await dbRun(env, 'INSERT INTO cart_items (cart_id, product_id, variant_id, quantity) VALUES (?, ?, ?, ?)', cart.id, product.id, variant.id, quantity);
     }
     await dbRun(env, "UPDATE carts SET updated_at = datetime('now') WHERE id = ?", cart.id);
-    return json(await buildCart(env, cart.id), 201);
+    const postDelivery = String(query.delivery || 'standard').trim().toLowerCase();
+    return json(await buildCart(env, cart.id, DELIVERY_METHODS[postDelivery] ? postDelivery : 'standard'), 201);
   }
   match = /^\/api\/carts\/([^/]+)\/items\/([^/]+)$/.exec(path);
   if (match && (method === 'PATCH' || method === 'DELETE')) {
@@ -1000,7 +1059,8 @@ async function handleApi(request, env) {
       }
     }
     await dbRun(env, "UPDATE carts SET updated_at = datetime('now') WHERE id = ?", cart.id);
-    return json(await buildCart(env, cart.id));
+    const itemDelivery = String(query.delivery || 'standard').trim().toLowerCase();
+    return json(await buildCart(env, cart.id, DELIVERY_METHODS[itemDelivery] ? itemDelivery : 'standard'));
   }
   match = /^\/api\/carts\/([^/]+)\/items$/.exec(path);
   if (method === 'DELETE' && match) {
@@ -1009,7 +1069,8 @@ async function handleApi(request, env) {
     if (!cart) throw httpError(404, 'Cart not found');
     await dbRun(env, 'DELETE FROM cart_items WHERE cart_id = ?', cart.id);
     await dbRun(env, "UPDATE carts SET updated_at = datetime('now') WHERE id = ?", cart.id);
-    return json(await buildCart(env, cart.id));
+    const clearDelivery = String(query.delivery || 'standard').trim().toLowerCase();
+    return json(await buildCart(env, cart.id, DELIVERY_METHODS[clearDelivery] ? clearDelivery : 'standard'));
   }
 
   /* ---------- orders ---------- */
@@ -1022,7 +1083,9 @@ async function handleApi(request, env) {
       if (!input.email) input.email = user.email;
     }
     const customer = validateCustomer(input);
-    const cart = await buildCart(env, body.cart_id);
+    const deliveryMethod = deliveryMethodOf(body.delivery_method);
+    const paymentMethod = paymentMethodOf(body.payment_method);
+    const cart = await buildCart(env, body.cart_id, deliveryMethod);
     if (cart.items.length === 0) throw httpError(400, 'Your cart is empty');
 
     const lines = [];
@@ -1037,16 +1100,17 @@ async function handleApi(request, env) {
       lines.push({ item, priceCents: v.price_cents });
     }
     const subtotalCents = lines.reduce((sum, l) => sum + l.priceCents * l.item.quantity, 0);
-    const shippingCents = shippingFor(subtotalCents);
+    const shippingCents = shippingFor(subtotalCents, deliveryMethod);
     const orderNumber = await newOrderNumber(env);
 
     const statements = [];
     statements.push(env.DB.prepare(`INSERT INTO orders
       (order_number, user_id, customer_name, email, phone, address, city, postal_code, country,
-       subtotal_cents, shipping_cents, total_cents, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(
+       delivery_method, payment_method, subtotal_cents, shipping_cents, total_cents, status)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(
       orderNumber, user ? user.id : null, customer.name, customer.email, customer.phone,
       customer.address, customer.city, customer.postal_code, customer.country,
-      subtotalCents, shippingCents, subtotalCents + shippingCents, 'pending'));
+      deliveryMethod, paymentMethod, subtotalCents, shippingCents, subtotalCents + shippingCents, 'pending'));
     for (const { item, priceCents } of lines) {
       statements.push(env.DB.prepare(`INSERT INTO order_items
         (order_id, product_id, variant_id, product_slug, product_name, variant_label, unit_price_cents, quantity)

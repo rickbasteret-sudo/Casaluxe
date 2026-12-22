@@ -171,13 +171,23 @@ The `q` value is split into words. Each word must match one product. A word is c
 | DELETE | `/api/carts/:id/items` | - | Remove all items |
 
 The cart stores the product and variant. If the same product and variant are added again, the quantity goes up.
-Stock is checked on add and on update. Shipping is 299.00 and free from 4,999.00 (constants in `src/server.js`).
+Stock is checked on add and on update.
+
+Delivery methods (add `?delivery=<id>` to a cart route to get the fee and total for that method, default `standard`):
+
+| Id | Label | Fee |
+| --- | --- | --- |
+| `standard` | Standard delivery (3-5 business days) | 299.00, free from 4,999.00 |
+| `express` | Express delivery (1-2 business days) | 599.00 flat |
+| `pickup` | Store pickup (ready today) | Free |
+
+The cart response has `delivery_method`, `delivery_label`, `delivery_options` (each with `id`, `label`, `note`, `fee`) and `shipping` and `total` for the selected method. The fees are constants in `src/server.js`.
 
 ### Orders
 
 | Method | Path | Header | Body | Description |
 | --- | --- | --- | --- | --- |
-| POST | `/api/orders` | optional `Authorization: Bearer <token>` | `{ "cart_id": "...", "customer": { "name": "...", "email": "...", "phone": "...", "address": "...", "city": "...", "postal_code": "...", "country": "..." } }` | Place the order |
+| POST | `/api/orders` | optional `Authorization: Bearer <token>` | `{ "cart_id": "...", "delivery_method": "standard", "payment_method": "cod", "customer": { "name": "...", "email": "...", "phone": "...", "address": "...", "city": "...", "postal_code": "...", "country": "..." } }` | Place the order |
 | GET | `/api/orders` | `Authorization: Bearer <token>` | - | List the logged-in user's orders, newest first (up to 50) |
 | GET | `/api/orders/:orderNumber` | optional `Authorization: Bearer <token>` | - | Read one order (for the confirmation page) |
 | POST | `/api/orders/:orderNumber/cancel` | optional `Authorization: Bearer <token>` | `{ "email": "..." }` for guest orders | Cancel one order. Puts the items back in stock |
@@ -191,6 +201,14 @@ How accounts and orders work:
 - `GET /api/orders/:orderNumber` works for guest orders. For an order linked to an account, the request needs that account's token (`401` without a token, `403` for another user).
 
 `POST /api/orders` runs in one database transaction. It checks stock again, takes stock out of the product and the variant, saves the order and its items, and empties the cart. The order gets a number like `HH-261216-4821` and starts with status `pending`.
+
+Delivery and payment:
+- `delivery_method` is `standard` (default), `express` or `pickup`. The server computes the shipping fee from the method. `shipping_cents` and `total_cents` are stored on the order.
+- `payment_method` is `cod` (default, cash on delivery), `card` (credit or debit card) or `gcash`. Card and GCash are demo payments only. No real charge is made.
+- The order response has `delivery_method`, `delivery_method_label`, `payment_method` and `payment_method_label`. An unknown method returns `422` with a field message in `error.details`.
+- The storefront checkout page has radio choices for delivery and payment. The summary updates when the delivery choice changes.
+- The order page has a **Print receipt** button. It prints a receipt with the store name, order number, date, status, delivery method, payment method, address, line items with unit prices, subtotal, shipping and total.
+- Old orders get `standard` and `cod` by a database migration.
 
 Order statuses and moves:
 

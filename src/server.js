@@ -115,6 +115,8 @@ CREATE TABLE IF NOT EXISTS orders (
   city TEXT NOT NULL,
   postal_code TEXT,
   country TEXT,
+  delivery_method TEXT NOT NULL DEFAULT 'standard',
+  payment_method TEXT NOT NULL DEFAULT 'cod',
   subtotal_cents INTEGER NOT NULL,
   shipping_cents INTEGER NOT NULL,
   total_cents INTEGER NOT NULL,
@@ -157,6 +159,12 @@ if (!orderItemColumns.some((c) => c.name === 'variant_id')) {
 const userColumns = db.prepare('PRAGMA table_info(users)').all();
 if (!userColumns.some((c) => c.name === 'role')) {
   db.exec("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'customer'");
+}
+if (!orderColumns.some((c) => c.name === 'delivery_method')) {
+  db.exec("ALTER TABLE orders ADD COLUMN delivery_method TEXT NOT NULL DEFAULT 'standard'");
+}
+if (!orderColumns.some((c) => c.name === 'payment_method')) {
+  db.exec("ALTER TABLE orders ADD COLUMN payment_method TEXT NOT NULL DEFAULT 'cod'");
 }
 
 function variantRows(product) {
@@ -486,13 +494,56 @@ function renderImage(name) {
 // =========================================================================
 const SHIPPING_FLAT_CENTS = 29900;
 const FREE_SHIPPING_OVER_CENTS = 499900;
+const EXPRESS_FEE_CENTS = 59900;
 
-function shippingFor(subtotalCents) {
+// Delivery methods. Standard is free over the threshold, express has a flat fee.
+const DELIVERY_METHODS = {
+  standard: { label: 'Standard delivery', note: '3-5 business days' },
+  express: { label: 'Express delivery', note: '1-2 business days' },
+  pickup: { label: 'Store pickup', note: 'Pick up at the store, ready today' },
+};
+const PAYMENT_METHODS = {
+  cod: { label: 'Cash on delivery', note: 'Pay in cash when the order arrives' },
+  card: { label: 'Credit or debit card', note: 'Demo payment. No real card is charged' },
+  gcash: { label: 'GCash', note: 'Demo payment. No real money is sent' },
+};
+
+function deliveryMethodOf(value) {
+  if (value === undefined || value === null || value === '') return 'standard';
+  const key = typeof value === 'string' ? value.trim().toLowerCase() : '';
+  if (!DELIVERY_METHODS[key]) {
+    throw httpError(422, 'Some order details are missing or invalid', {
+      delivery_method: `delivery_method must be one of: ${Object.keys(DELIVERY_METHODS).join(', ')}`,
+    });
+  }
+  return key;
+}
+
+function paymentMethodOf(value) {
+  if (value === undefined || value === null || value === '') return 'cod';
+  const key = typeof value === 'string' ? value.trim().toLowerCase() : '';
+  if (!PAYMENT_METHODS[key]) {
+    throw httpError(422, 'Some order details are missing or invalid', {
+      payment_method: `payment_method must be one of: ${Object.keys(PAYMENT_METHODS).join(', ')}`,
+    });
+  }
+  return key;
+}
+
+function shippingFor(subtotalCents, method = 'standard') {
   if (subtotalCents <= 0) return 0;
+  if (method === 'pickup') return 0;
+  if (method === 'express') return EXPRESS_FEE_CENTS;
   return subtotalCents >= FREE_SHIPPING_OVER_CENTS ? 0 : SHIPPING_FLAT_CENTS;
 }
 
-function buildCart(cartId) {
+function deliveryOptions(subtotalCents) {
+  return Object.entries(DELIVERY_METHODS).map(([id, m]) => ({
+    id, label: m.label, note: m.note, fee: toMoney(shippingFor(subtotalCents, id)),
+  }));
+}
+
+function buildCart(cartId, deliveryMethod = 'standard') {
   const cart = db.prepare('SELECT * FROM carts WHERE id = ?').get(cartId);
   if (!cart) throw httpError(404, 'Cart not found');
   const rows = db.prepare(`SELECT ci.id, ci.product_id, ci.variant_id, ci.quantity,
@@ -510,13 +561,17 @@ function buildCart(cartId) {
     available_stock: r.variant_stock, in_stock: r.variant_stock >= r.quantity,
   }));
   const subtotalCents = rows.reduce((sum, r) => sum + r.unit_price_cents * r.quantity, 0);
-  const shippingCents = shippingFor(subtotalCents);
+  const method = deliveryMethod || 'standard';
+  if (!DELIVERY_METHODS[method]) throw httpError(400, `delivery must be one of: ${Object.keys(DELIVERY_METHODS).join(', ')}`);
+  const shippingCents = shippingFor(subtotalCents, method);
   return {
     id: cart.id, items,
     item_count: items.reduce((sum, i) => sum + i.quantity, 0),
     subtotal: toMoney(subtotalCents), shipping: toMoney(shippingCents),
     total: toMoney(subtotalCents + shippingCents), currency: CURRENCY,
     free_shipping_threshold: toMoney(FREE_SHIPPING_OVER_CENTS),
+    delivery_method: method, delivery_label: DELIVERY_METHODS[method].label,
+    delivery_options: deliveryOptions(subtotalCents),
   };
 }
 
@@ -836,7 +891,11 @@ cartRouter.post('/', asyncHandler((req, res) => {
   res.status(201).json(buildCart(id));
 }));
 
-cartRouter.get('/:id', asyncHandler((req, res) => { res.json(buildCart(req.params.id)); }));
+cartRouter.get('/:id', asyncHandler((req, res) => {
+  const delivery = req.query.delivery ? String(req.query.delivery).trim().toLowerCase() : 'standard';
+  if (!DELIVERY_METHODS[delivery]) throw httpError(400, `delivery must be one of: ${Object.keys(DELIVERY_METHODS).join(', ')}`);
+  res.json(buildCart(req.params.id, delivery));
+}));
 
 cartRouter.post('/:id/items', asyncHandler((req, res) => {
   const cart = db.prepare('SELECT * FROM carts WHERE id = ?').get(req.params.id);
@@ -872,7 +931,8 @@ cartRouter.post('/:id/items', asyncHandler((req, res) => {
     db.prepare('INSERT INTO cart_items (cart_id, product_id, variant_id, quantity) VALUES (?, ?, ?, ?)').run(cart.id, product.id, variant.id, quantity);
   }
   db.prepare("UPDATE carts SET updated_at = datetime('now') WHERE id = ?").run(cart.id);
-  res.status(201).json(buildCart(cart.id));
+  const delivery = String(req.query.delivery || 'standard').trim().toLowerCase();
+  res.status(201).json(buildCart(cart.id, DELIVERY_METHODS[delivery] ? delivery : 'standard'));
 }));
 
 cartRouter.patch('/:id/items/:itemId', asyncHandler((req, res) => {
@@ -890,7 +950,8 @@ cartRouter.patch('/:id/items/:itemId', asyncHandler((req, res) => {
     db.prepare('UPDATE cart_items SET quantity = ? WHERE id = ?').run(quantity, item.id);
   }
   db.prepare("UPDATE carts SET updated_at = datetime('now') WHERE id = ?").run(cart.id);
-  res.json(buildCart(cart.id));
+  const delivery = String(req.query.delivery || 'standard').trim().toLowerCase();
+  res.json(buildCart(cart.id, DELIVERY_METHODS[delivery] ? delivery : 'standard'));
 }));
 
 cartRouter.delete('/:id/items/:itemId', asyncHandler((req, res) => {
@@ -900,7 +961,8 @@ cartRouter.delete('/:id/items/:itemId', asyncHandler((req, res) => {
   if (!item) throw httpError(404, 'Cart item not found');
   db.prepare('DELETE FROM cart_items WHERE id = ?').run(item.id);
   db.prepare("UPDATE carts SET updated_at = datetime('now') WHERE id = ?").run(cart.id);
-  res.json(buildCart(cart.id));
+  const delivery = String(req.query.delivery || 'standard').trim().toLowerCase();
+  res.json(buildCart(cart.id, DELIVERY_METHODS[delivery] ? delivery : 'standard'));
 }));
 
 cartRouter.delete('/:id/items', asyncHandler((req, res) => {
@@ -908,7 +970,8 @@ cartRouter.delete('/:id/items', asyncHandler((req, res) => {
   if (!cart) throw httpError(404, 'Cart not found');
   db.prepare('DELETE FROM cart_items WHERE cart_id = ?').run(cart.id);
   db.prepare("UPDATE carts SET updated_at = datetime('now') WHERE id = ?").run(cart.id);
-  res.json(buildCart(cart.id));
+  const delivery = String(req.query.delivery || 'standard').trim().toLowerCase();
+  res.json(buildCart(cart.id, DELIVERY_METHODS[delivery] ? delivery : 'standard'));
 }));
 
 
@@ -958,6 +1021,10 @@ function orderPayload(order) {
     can_cancel: order.status === 'pending' || order.status === 'confirmed',
     created_at: isoDate(order.created_at),
     customer: { name: order.customer_name, email: order.email, phone: order.phone, address: order.address, city: order.city, postal_code: order.postal_code, country: order.country },
+    delivery_method: order.delivery_method || 'standard',
+    delivery_method_label: (DELIVERY_METHODS[order.delivery_method] || DELIVERY_METHODS.standard).label,
+    payment_method: order.payment_method || 'cod',
+    payment_method_label: (PAYMENT_METHODS[order.payment_method] || PAYMENT_METHODS.cod).label,
     items, subtotal: toMoney(order.subtotal_cents), shipping: toMoney(order.shipping_cents),
     total: toMoney(order.total_cents), currency: CURRENCY,
   };
@@ -989,7 +1056,9 @@ orderRouter.post('/', asyncHandler((req, res) => {
     if (!input.email) input.email = user.email;
   }
   const customer = validateCustomer(input);
-  const cart = buildCart(body.cart_id);
+  const deliveryMethod = deliveryMethodOf(body.delivery_method);
+  const paymentMethod = paymentMethodOf(body.payment_method);
+  const cart = buildCart(body.cart_id, deliveryMethod);
   if (cart.items.length === 0) throw httpError(400, 'Your cart is empty');
 
   let orderNumber;
@@ -1008,9 +1077,11 @@ orderRouter.post('/', asyncHandler((req, res) => {
     });
     const orderRes = db.prepare(`INSERT INTO orders
       (order_number, user_id, customer_name, email, phone, address, city, postal_code, country,
-       subtotal_cents, shipping_cents, total_cents, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+       delivery_method, payment_method, subtotal_cents, shipping_cents, total_cents, status)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
       orderNumber, user ? user.id : null, customer.name, customer.email, customer.phone,
       customer.address, customer.city, customer.postal_code, customer.country,
+      deliveryMethod, paymentMethod,
       Math.round(cart.subtotal * 100), Math.round(cart.shipping * 100), Math.round(cart.total * 100), 'pending'
     );
     const orderId = Number(orderRes.lastInsertRowid);
